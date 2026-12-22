@@ -17,6 +17,7 @@ import (
 	"github.com/d0u9/dgs-market/internal/market"
 	"github.com/d0u9/dgs-market/internal/source"
 	"github.com/d0u9/dgs-market/internal/syncserver"
+	"github.com/d0u9/dgs-market/web"
 )
 
 // App is the program, ready to run.
@@ -56,10 +57,14 @@ func (a *App) Run(ctx context.Context) error {
 }
 
 func (a *App) serve(ctx context.Context, l net.Listener) error {
+	page, err := web.Files()
+	if err != nil {
+		return err
+	}
 	f := feed.New(a.kinds, a.conf.feed.Options, a.log)
 	defer f.Close()
 	statements := syncserver.New(f, a.conf.sync, a.conf.server.WriteTimeout, a.log)
-	srv := httpserver.New(statements, a.conf.server, a.log)
+	srv := httpserver.New(page, statements, a.conf.server, a.log)
 	// Streams never end by themselves, so stopping ends their requests.
 	srv.BaseContext = func(net.Listener) context.Context { return ctx }
 

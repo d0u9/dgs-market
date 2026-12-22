@@ -1,0 +1,70 @@
+:root {
+  color-scheme: light dark;
+  --muted: light-dark(#5f6672, #9aa1ad);
+  --line: light-dark(#e6e8ec, #2b2f36);
+  --warn: light-dark(#9a4b00, #ffb566);
+  font-family: system-ui, sans-serif;
+  line-height: 1.4;
+  color: light-dark(#16181d, #eceef2);
+  background: light-dark(#ffffff, #14161a);
+}
+body {
+  margin: 0;
+}
+main {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+h1 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+/* It keeps its line, so that the list does not jump when it appears. */
+.health {
+  min-height: 1.4em;
+  margin: 0.25rem 0 0.5rem;
+  color: var(--warn);
+}
+.health.loading {
+  color: var(--muted);
+}
+.quotes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.quotes li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 1rem;
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--line);
+}
+.name {
+  font-weight: 600;
+}
+.price {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.price small,
+.symbol,
+.time {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.price small {
+  margin-left: 0.35em;
+}
+.time {
+  text-align: right;
+}
+.time strong {
+  margin-right: 0.5em;
+  color: var(--warn);
+}
+.untrusted .price,
+.stale .price {
+  color: var(--muted);
+}

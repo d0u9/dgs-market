@@ -1,0 +1,9 @@
+.git
+bin
+**/node_modules
+**/.env*
+**/.DS_Store
+config.yaml
+config.local.yaml
+web/dist/*
+!web/dist/.gitkeep

@@ -1,6 +1,6 @@
 # Design
 
-Status: agreed. The server is built; the page is not.
+Status: agreed. The server and a plain page are built.
 
 dgs-market shows quotes and instrument charts. One Go binary reads market data
 from one source, keeps it in memory and answers pages through keepsync.
@@ -262,9 +262,8 @@ runs its samples in the tests. It knows topics only by name.
 
 ## The page
 
-React and TypeScript in `web/`, embedded in the binary. Two routes: the list,
-and one instrument by id. So far only the shapes it gets are written, in
-`web/src/market`.
+React and TypeScript in `web/`, embedded in the binary. Two routes are planned: the
+list, and one instrument by id. For now one plain page lists the prices.
 
 | What happened | How the page knows | What it shows |
 | --- | --- | --- |
@@ -284,7 +283,10 @@ From the bottom up:
 
 | In `web/src` | Concern | May import |
 | --- | --- | --- |
-| `market` | The shapes the server sends | None here |
+| `market` | The shapes the server sends, and what is computed from them | None here |
+| `health.ts` | How the page's data is as a whole | None here |
+| `text` | The catalogs and the choice of one | `health.ts` |
+| `QuoteList.tsx`, `App.tsx`, `main.tsx` | The plain page; following data; the entry point | All of the above |
 
 ## Configuration
 
@@ -292,7 +294,7 @@ One YAML file, `version: 1`. `internal/config` reads it and knows no section: ea
 module declares its own, with its keys and checks, and `internal/app` names them. It holds the listen address,
 allowed host names, log level and format, the source, refresh and retry
 intervals, how long an unfollowed topic stays, the heartbeat and the limits.
-The page will use the settings keepsync recommends. `config.example.yaml` holds the recommended values;
+The page uses the settings keepsync recommends. `config.example.yaml` holds the recommended values;
 the code has none.
 
 ## Modules
@@ -307,8 +309,9 @@ From the bottom up. `TestImports` reads this table and checks the code against i
 | `internal/source/<name>` | One adapter | `internal/market` | Any |
 | `internal/source` | The registry | `internal/market`, `internal/source/<name>` | None |
 | `internal/syncserver` | The keepsync protocol | `internal/feed` | None |
-| `internal/httpserver` | Routes, host check | None | None |
-| `internal/app` | Wiring, settings and topic kinds; the composition root | `internal/config`, `internal/feed`, `internal/httpserver`, `internal/market`, `internal/source`, `internal/syncserver` | None |
+| `internal/httpserver` | Routes, host check, the page's files | None | None |
+| `web` | The page, embedded | None | None |
+| `internal/app` | Wiring, settings and topic kinds; the composition root | `internal/config`, `internal/feed`, `internal/httpserver`, `internal/market`, `internal/source`, `internal/syncserver`, `web` | None |
 | `cmd/dgs-market` | Flags, output, exit code | `internal/app` | None |
 | `internal/guard` | Checks of the rules in `AGENTS.md`; tests only | None | None |
 

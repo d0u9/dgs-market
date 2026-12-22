@@ -4,6 +4,7 @@ package httpserver
 
 import (
 	"context"
+	"io/fs"
 	"log/slog"
 	"net"
 	"net/http"
@@ -37,10 +38,12 @@ func (o *Options) Check(bad func(key, problem string)) {
 	}
 }
 
-// New returns the server of the page's statements. It does not listen yet.
-func New(sync http.Handler, opts Options, log *slog.Logger) *http.Server {
+// New returns the server of the page's files and of its statements. It does not
+// listen yet.
+func New(page fs.FS, sync http.Handler, opts Options, log *slog.Logger) *http.Server {
 	mux := http.NewServeMux()
 	mux.Handle(SyncPath, sync)
+	mux.Handle("/", cached(http.FileServerFS(page)))
 	return &http.Server{
 		Handler:      checkHost(opts.AllowedHosts, log, secure(mux)),
 		ReadTimeout:  opts.ReadTimeout,
@@ -58,6 +61,19 @@ type withoutAddresses struct{ slog.Handler }
 
 func (h withoutAddresses) Handle(ctx context.Context, r slog.Record) error {
 	return h.Handler.Handle(ctx, slog.NewRecord(r.Time, r.Level, visitor.ReplaceAllString(r.Message, "a visitor"), r.PC))
+}
+
+// cached lets browsers keep what the build names by its content, and makes them
+// ask again for the rest, so that a new version shows on the next visit.
+func cached(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		value := "no-cache"
+		if strings.HasPrefix(r.URL.Path, "/assets/") {
+			value = "public, max-age=31536000, immutable"
+		}
+		w.Header().Set("Cache-Control", value)
+		next.ServeHTTP(w, r)
+	})
 }
 
 // checkHost refuses host names that are not allowed, so that another site
