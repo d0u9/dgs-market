@@ -43,7 +43,8 @@ source's format.
 
 - **Quote**: one instrument now. `id`, `name`, `category`, `symbol`, `pair`,
   `currency`, `timezone`; the price and when it was made; the previous close; the
-  day's open, high, low and volume; the 52-week high and low; the session.
+  day's open, high, low and volume; the 52-week high and low; the session; and
+  `link`, an https page about it that people can open.
 - **Lines**: one instrument's two small charts. The trading day so far, with the
   price its change is measured from, and the closes of the last seven days.
 - **Bars**: one instrument's completed trading days, oldest first, none left out
@@ -133,6 +134,7 @@ source:
     base_url: https://hub.example.test/webhook/hub
     token_env: HUB_TOKEN
     max_response_bytes: 16777216
+    symbol_page: https://quotes.example.test/{symbol}
 ```
 
 A credential is an environment variable that an option ending in `_env` names.
@@ -164,6 +166,7 @@ and `query`.
 | `pair` | `base` and `quote` of that object |
 | `currency` | `units.price`, if it is three capital letters. `XXX`, the code for no currency, becomes null |
 | price, day, 52 weeks | The fields of the same name. Absent and null both become null |
+| `link` | The option `symbol_page` with the object's `symbol` in it. Without the option, null |
 | `as_of`, session | `priced_at`; `session_start` and `session_end` |
 | The day's line and its base | `prices` and `previous_close` of `trading-day` |
 | The week's line | `points` of `price-1h` |

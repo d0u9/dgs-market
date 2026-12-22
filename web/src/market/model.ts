@@ -21,6 +21,7 @@ export interface Quote {
   low_52w: number | null;
   as_of: string | null;
   session: { start: string; end: string } | null;
+  link: string | null; // a page about it that people can open
   stale: boolean;
 }
 

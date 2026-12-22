@@ -36,6 +36,22 @@ export function Session({ ins, now, locale }: { ins: Quote; now: number; locale:
   return <span>{trading(ins, now) ? locale.text.market.trading : locale.text.market.closed}</span>;
 }
 
+// Elsewhere opens the instrument where the data comes from, named by its host.
+function Elsewhere({ link, locale }: { link: string; locale: Locale }) {
+  const host = new URL(link).host;
+  return (
+    <a
+      className="elsewhere"
+      href={link}
+      target="_blank"
+      rel="noreferrer"
+      title={fill(locale.text.market.openAt, { host })}
+    >
+      {fill(locale.text.market.elsewhere, { host })}
+    </a>
+  );
+}
+
 // Headline is the instrument's name, price and change, and how current
 // they are.
 export function Headline({ ins, swaps, now, locale }: Props) {
@@ -55,6 +71,7 @@ export function Headline({ ins, swaps, now, locale }: Props) {
             {fill(locale.text.market.asOf, { t: moment(ins.as_of, ins.timezone, locale.tag) })}
           </span>
         )}
+        {ins.link && <Elsewhere link={ins.link} locale={locale} />}
       </span>
     </>
   );

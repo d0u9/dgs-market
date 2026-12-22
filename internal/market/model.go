@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"net/url"
 	"regexp"
 	"slices"
 	"time"
@@ -94,6 +95,7 @@ type Quote struct {
 	Low52w        *float64   `json:"low_52w"`
 	AsOf          *time.Time `json:"as_of"`   // when Price was made
 	Session       *Session   `json:"session"` // the current one, else the next or the last
+	Link          *string    `json:"link"`    // a page about it that people can open; nil when there is none
 	FreshUntil    *time.Time `json:"-"`       // see At
 }
 
@@ -134,6 +136,9 @@ func (q Quote) check() error {
 	if _, err := time.LoadLocation(q.Timezone); err != nil {
 		return errors.New("unknown time zone")
 	}
+	if q.Link != nil && !IsWebPage(*q.Link) {
+		return errors.New("a link must be an https address")
+	}
 	if s := q.Session; s != nil && !s.Start.Before(s.End) {
 		return errors.New("the session ends before it starts")
 	}
@@ -141,6 +146,13 @@ func (q Quote) check() error {
 		return errors.New("a number is not finite")
 	}
 	return checkCurrency(q.Currency)
+}
+
+// IsWebPage reports whether a browser opens the link as an https page. It keeps
+// out what a browser would run.
+func IsWebPage(link string) bool {
+	u, err := url.Parse(link)
+	return err == nil && u.Scheme == "https" && u.Host != ""
 }
 
 // Known reports whether c is one of the categories.

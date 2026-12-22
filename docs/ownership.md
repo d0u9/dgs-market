@@ -24,6 +24,7 @@ something without a row adds the row and its owner in the same change.
 | Check a module's settings, here the feed's | `feed.Options.Check` | Checks in `internal/config` |
 | Say what is a currency | `market.IsCurrency` | Another pattern |
 | Say what is a category | `market.Category.Known` | Another list |
+| Say what is a link to a page | `market.IsWebPage` | A look at its prefix |
 | Build the logger | `app.newLogger` | A handler elsewhere |
 | Compute from quotes and bars | `web/src/market/` | Arithmetic in a component |
 | Write a price, change or volume | `web/src/market/format.ts` | `toLocaleString` in a component |

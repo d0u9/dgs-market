@@ -27,12 +27,14 @@ type options struct {
 	BaseURL          string `yaml:"base_url"`
 	TokenEnv         string `yaml:"token_env"`
 	MaxResponseBytes int64  `yaml:"max_response_bytes"`
+	SymbolPage       string `yaml:"symbol_page"` // optional; {symbol} stands for the symbol
 }
 
 type source struct {
 	base   *url.URL
 	token  string
 	limit  int64
+	page   string
 	client *http.Client
 }
 
@@ -47,6 +49,11 @@ func New(setup market.Setup) (market.Source, error) {
 	if err != nil || (base.Scheme != "http" && base.Scheme != "https") || base.Host == "" {
 		errs = append(errs, errors.New("base_url must be an http or https address"))
 	}
+	// A symbol such as ^AAA is no part of a host name. Tried here, it cannot spoil
+	// every quote later.
+	if o.SymbolPage != "" && (!strings.Contains(o.SymbolPage, symbolMark) || !market.IsWebPage(symbolPage(o.SymbolPage, "^"))) {
+		errs = append(errs, errors.New("symbol_page must be an https address with "+symbolMark+" after the host"))
+	}
 	token := ""
 	if o.TokenEnv != "" {
 		token = setup.Getenv(o.TokenEnv)
@@ -57,7 +64,7 @@ func New(setup market.Setup) (market.Source, error) {
 	if err := errors.Join(errs...); err != nil {
 		return nil, err
 	}
-	return &source{base: base, token: token, limit: o.MaxResponseBytes, client: &http.Client{
+	return &source{base: base, token: token, limit: o.MaxResponseBytes, page: o.SymbolPage, client: &http.Client{
 		Transport: &http.Transport{}, // no proxy from the environment
 		// The hub does not redirect, and another address must not get the token.
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
@@ -69,7 +76,21 @@ func (s *source) Quotes(ctx context.Context) (market.Quotes, error) {
 	if err != nil {
 		return market.Quotes{}, err
 	}
-	return quotes(a)
+	return quotes(a, s.link)
+}
+
+const symbolMark = "{symbol}"
+
+// link is the page about a symbol where the hub gets its data, or nil.
+func (s *source) link(symbol string) *string {
+	if s.page == "" {
+		return nil
+	}
+	return new(symbolPage(s.page, symbol))
+}
+
+func symbolPage(page, symbol string) string {
+	return strings.ReplaceAll(page, symbolMark, url.PathEscape(symbol))
 }
 
 func (s *source) Lines(ctx context.Context) (market.Lines, error) {

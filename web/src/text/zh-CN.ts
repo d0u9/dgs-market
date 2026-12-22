@@ -55,6 +55,8 @@ export const zhCN: Text = {
     change: "涨跌",
     weekOf: "{date} 当周",
     unfinished: "未收盘",
+    elsewhere: "{host} ↗",
+    openAt: "在新标签页打开 {host} 查看",
     asOf: "截至 {t}",
     notFound: "没有标的 {id}",
     noChart: "没有可画的数据",

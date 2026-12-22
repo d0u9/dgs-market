@@ -31,6 +31,8 @@ func TestNewQuotes(t *testing.T) {
 		"local zone":   func(i *Quote) { i.Timezone = "Local" },
 		"unknown zone": func(i *Quote) { i.Timezone = "Mars/Base" },
 		"session":      func(i *Quote) { i.Session = &Session{Start: at, End: at} },
+		"script link":  func(i *Quote) { i.Link = new("javascript:alert(1)") },
+		"plain link":   func(i *Quote) { i.Link = new("http://quotes.example.test/a") },
 		"infinite":     func(i *Quote) { i.Low52w = &inf },
 		"pence":        func(i *Quote) { i.Currency = new("GBp") },
 		"no currency":  func(i *Quote) { i.Currency = new("XXX") },
@@ -101,7 +103,7 @@ func TestViews(t *testing.T) {
 	view, _ := q.At(at)
 	expectJSON(t, view, `{"items":[{"id":"aaa","name":"AAA Index","category":"index","symbol":"AAA","pair":null,"currency":null,`+
 		`"timezone":"America/New_York","price":null,"previous_close":null,"day_open":null,"day_high":null,"day_low":null,`+
-		`"day_volume":null,"high_52w":null,"low_52w":null,"as_of":null,"session":null,"stale":false}]}`)
+		`"day_volume":null,"high_52w":null,"low_52w":null,"as_of":null,"session":null,"link":null,"stale":false}]}`)
 	l, err := NewLines([]Line{{ID: "aaa", Day: DayLine{Points: []Point{{at, new(1.5)}, {At: at.Add(time.Minute)}}}}})
 	if err != nil {
 		t.Fatal(err)

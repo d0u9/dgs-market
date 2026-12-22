@@ -233,11 +233,31 @@ func TestOptions(t *testing.T) {
 	for name, change := range map[string]func(*options){
 		"address": func(o *options) { o.BaseURL = "hub.example.test" },
 		"token":   func(o *options) { o.TokenEnv = "" },
+		"page":    func(o *options) { o.SymbolPage = "http://quotes.example.test/{symbol}" },
+		"in host": func(o *options) { o.SymbolPage = "https://" + symbolMark + ".example.test/" },
+		"no mark": func(o *options) { o.SymbolPage = "https://quotes.example.test/" },
 	} {
 		o := good
 		change(&o)
 		if _, err := New(with(o, "token")); err == nil {
 			t.Errorf("%s: accepted", name)
 		}
+	}
+}
+
+func TestLink(t *testing.T) {
+	s := source{page: "https://quotes.example.test/{symbol}/"}
+	for symbol, want := range map[string]string{
+		"AAA":      "https://quotes.example.test/AAA/",
+		"^AAA":     "https://quotes.example.test/%5EAAA/",
+		"AAABBB=X": "https://quotes.example.test/AAABBB=X/",
+		"A/B?c":    "https://quotes.example.test/A%2FB%3Fc/",
+	} {
+		if got := s.link(symbol); got == nil || *got != want {
+			t.Errorf("%s: got %v, want %s", symbol, got, want)
+		}
+	}
+	if got := (&source{}).link("AAA"); got != nil {
+		t.Errorf("without a page: %s", *got)
 	}
 }

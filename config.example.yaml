@@ -26,6 +26,8 @@ source:
     base_url: https://hub.example.test/webhook/hub
     token_env: HUB_TOKEN # the environment variable that holds the bearer token
     max_response_bytes: 16777216
+    # Optional: where people can look an instrument up. The page links to it.
+    symbol_page: https://quotes.example.test/{symbol}
 
 # Data is loaded only while a page looks at it.
 feed:

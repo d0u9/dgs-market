@@ -144,6 +144,8 @@
   margin-left: 0;
 }
 .phone .ins-state {
+  flex-wrap: wrap;
+  align-items: center;
   order: 3;
   margin-left: 0;
 }

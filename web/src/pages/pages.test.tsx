@@ -143,6 +143,11 @@ describe("an instrument's page", () => {
     expect(html).not.toContain(">1Y<");
   });
 
+  test("links to the source's own page, where there is one", () => {
+    expect(instrument()).toContain('href="https://quotes.example.test/AAA"');
+    expect(instrument({ id: "bbb" })).not.toContain("elsewhere");
+  });
+
   test("marks a history that is old", () => {
     expect(instrument({ bars: good({ ...bars, stale: true }) })).toContain("Not updating");
   });

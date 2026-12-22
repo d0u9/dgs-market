@@ -114,7 +114,7 @@ func category(name string) market.Category {
 }
 
 // quotes keeps the hub's order. An instrument without a price yet is there too.
-func quotes(a answer[quoteItem]) (market.Quotes, error) {
+func quotes(a answer[quoteItem], link func(symbol string) *string) (market.Quotes, error) {
 	out := make([]market.Quote, len(a.Items))
 	for i, item := range a.Items {
 		about, ok := a.Objects.Instrument[item.Subject]
@@ -127,6 +127,7 @@ func quotes(a answer[quoteItem]) (market.Quotes, error) {
 			Currency: currency(item.Units["price"]), Price: item.Price, AsOf: item.PricedAt,
 			PreviousClose: item.PreviousClose, DayOpen: item.DayOpen, DayHigh: item.DayHigh, DayLow: item.DayLow,
 			DayVolume: item.DayVolume, High52w: item.High52w, Low52w: item.Low52w, FreshUntil: item.FreshUntil,
+			Link: link(about.Symbol),
 		}
 		if about.Base != "" && about.Quote != "" {
 			out[i].Pair = &market.Pair{Base: about.Base, Quote: about.Quote}

@@ -59,6 +59,11 @@
   border-radius: 5px;
   cursor: pointer;
 }
+.elsewhere {
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
 .ins-state + .language {
   margin-left: 0;
 }

@@ -55,6 +55,8 @@ export const en = {
     change: "Chg",
     weekOf: "Week of {date}",
     unfinished: "unfinished",
+    elsewhere: "{host} ↗",
+    openAt: "Look it up at {host}, in a new tab",
     asOf: "As of {t}",
     notFound: "There is no instrument {id}",
     noChart: "There is nothing to draw",
