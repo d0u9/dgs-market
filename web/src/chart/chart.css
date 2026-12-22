@@ -1,5 +1,6 @@
 /* The colours a chart names, for canvas and page alike. The renderer reads them
-   as plain values, which light-dark() is not. */
+   as plain values, which light-dark() is not. The server's /page.css says which
+   of green and red is a rise. */
 :root {
   --chart-green: #30a46c;
   --chart-red: #e5484d;

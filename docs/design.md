@@ -1,6 +1,6 @@
 # Design
 
-Status: agreed. The server, a plain page and the chart code are built.
+Status: agreed and built.
 
 dgs-market shows quotes and instrument charts. One Go binary reads market data
 from one source, keeps it in memory and answers pages through keepsync.
@@ -262,8 +262,12 @@ runs its samples in the tests. It knows topics only by name.
 
 ## The page
 
-React and TypeScript in `web/`, embedded in the binary. Two routes are planned: the
-list, and one instrument by id. For now one plain page lists the prices.
+React and TypeScript in `web/`, embedded in the binary. Two routes, after `#` in
+the address: `#/`, the list, and `#/<id>` or `#/<id>/<view>`, one instrument.
+
+The list follows `quotes` and `lines`. An instrument's page follows both, for the
+ranges of a day and a week, and its own `bars/<id>`. The quotes speak for the page as
+a whole; the other two add to it only that the source is failing.
 
 | What happened | How the page knows | What it shows |
 | --- | --- | --- |
@@ -273,9 +277,14 @@ list, and one instrument by id. For now one plain page lists the prices.
 | One instrument not updating | Its item says `stale` | Its last values, marked as old |
 | No price yet | Its price is null | The instrument, without numbers |
 | No such instrument | Problem `missing` | Not found |
+| The page itself fails | An error while it is drawn | A message in its place |
 
 Whether a market is trading now uses the page's clock: an error there mislabels
 a session and nothing more. Text lives in the `en` and `zh-CN` catalogs.
+
+Which of green and red is a rise differs between countries, so the deployment
+says it. The server gives it as a stylesheet, `/page.css`, which the browser loads
+before the page draws.
 
 ### Charts and computation
 
@@ -285,10 +294,12 @@ From the bottom up:
 | --- | --- | --- |
 | `market` | The shapes the server sends, and what is computed from them: change, weeks, the day in progress, indicators, number formats | None here |
 | `health.ts` | How the page's data is as a whole | None here |
+| `route.ts`, `phone.ts`, `now.ts` | The address, the size of the screen, the clock | None here |
 | `text` | The catalogs and the choice of one | `health.ts` |
 | `chart` | Draws a description of panes and series; one renderer knows the library | `market`, `text` |
 | `views` | One way to look at an instrument each: describes panes, draws nothing | `chart`'s types, `market`, `text` |
-| `QuoteList.tsx`, `App.tsx`, `main.tsx` | The plain page; following data; the entry point | All of the above |
+| `pages` | The list and the instrument page, and their controls | All of the above |
+| `App.tsx`, `main.tsx` | Following data and choosing the page; the entry point | All of the above |
 
 `views/registry.ts` is the only list of views. Every view is offered for every
 instrument.
@@ -297,7 +308,7 @@ instrument.
 
 One YAML file, `version: 1`. `internal/config` reads it and knows no section: each
 module declares its own, with its keys and checks, and `internal/app` names them. It holds the listen address,
-allowed host names, log level and format, the source, refresh and retry
+allowed host names, which colour a rise has, log level and format, the source, refresh and retry
 intervals, how long an unfollowed topic stays, the heartbeat and the limits.
 The page uses the settings keepsync recommends. `config.example.yaml` holds the recommended values;
 the code has none.

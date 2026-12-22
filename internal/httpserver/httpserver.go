@@ -17,6 +17,10 @@ import (
 // SyncPath is where a page posts its statements.
 const SyncPath = "/sync"
 
+// StylePath is the stylesheet that holds what the deployment decides about the
+// page. It is not one of the page's files.
+const StylePath = "/page.css"
+
 // Options are the server's part of the configuration. Who runs the server uses
 // Listen and ShutdownTimeout.
 type Options struct {
@@ -38,11 +42,12 @@ func (o *Options) Check(bad func(key, problem string)) {
 	}
 }
 
-// New returns the server of the page's files and of its statements. It does not
-// listen yet.
-func New(page fs.FS, sync http.Handler, opts Options, log *slog.Logger) *http.Server {
+// New returns the server of the page's files, of the stylesheet css and of the
+// page's statements. It does not listen yet.
+func New(page fs.FS, css string, sync http.Handler, opts Options, log *slog.Logger) *http.Server {
 	mux := http.NewServeMux()
 	mux.Handle(SyncPath, sync)
+	mux.Handle("GET "+StylePath, style(css))
 	mux.Handle("/", cached(http.FileServerFS(page)))
 	return &http.Server{
 		Handler:      checkHost(opts.AllowedHosts, log, secure(mux)),
@@ -61,6 +66,14 @@ type withoutAddresses struct{ slog.Handler }
 
 func (h withoutAddresses) Handle(ctx context.Context, r slog.Record) error {
 	return h.Handler.Handle(ctx, slog.NewRecord(r.Time, r.Level, visitor.ReplaceAllString(r.Message, "a visitor"), r.PC))
+}
+
+func style(css string) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/css; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-cache")
+		http.ServeContent(w, r, "", time.Time{}, strings.NewReader(css))
+	})
 }
 
 // cached lets browsers keep what the build names by its content, and makes them

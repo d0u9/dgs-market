@@ -13,7 +13,7 @@ import (
 func TestHostAndRoutes(t *testing.T) {
 	ok := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })
 	page := fstest.MapFS{"index.html": {Data: []byte("page")}, "assets/a.js": {Data: []byte("code")}}
-	srv := New(page, ok, Options{AllowedHosts: []string{"dash.example.test"}}, slog.New(slog.DiscardHandler))
+	srv := New(page, ":root {}", ok, Options{AllowedHosts: []string{"dash.example.test"}}, slog.New(slog.DiscardHandler))
 	for _, c := range []struct {
 		method, host, path string
 		want               int
@@ -25,6 +25,7 @@ func TestHostAndRoutes(t *testing.T) {
 		{http.MethodPost, "", SyncPath, http.StatusForbidden, ""},
 		{http.MethodGet, "dash.example.test", "/", http.StatusOK, "no-cache"},
 		{http.MethodGet, "dash.example.test", "/assets/a.js", http.StatusOK, "public, max-age=31536000, immutable"},
+		{http.MethodGet, "dash.example.test", StylePath, http.StatusOK, "no-cache"},
 		{http.MethodGet, "dash.example.test", "/other", http.StatusNotFound, ""},
 		{http.MethodGet, "other.example.test", "/", http.StatusForbidden, ""},
 	} {
@@ -60,7 +61,7 @@ func TestServerMessages(t *testing.T) {
 	for _, visitor := range []string{"127.0.0.1:4000", "[::1]:4000"} {
 		var logs bytes.Buffer
 		log := slog.New(slog.NewTextHandler(&logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
-		srv := New(fstest.MapFS{}, http.NotFoundHandler(), Options{}, log)
+		srv := New(fstest.MapFS{}, "", http.NotFoundHandler(), Options{}, log)
 		srv.ErrorLog.Printf("http: panic serving %s: broken", visitor)
 		if got := logs.String(); !strings.Contains(got, "level=DEBUG") || !strings.Contains(got, "broken") || strings.Contains(got, visitor) {
 			t.Errorf("logged %q", got)

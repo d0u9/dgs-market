@@ -15,6 +15,9 @@ log:
   level: info # debug, info, warn or error
   format: text # text or json
 
+page:
+  rise_color: green # green or red; a fall takes the other
+
 source:
   kind: sample
   options:

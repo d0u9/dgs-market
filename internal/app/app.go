@@ -64,7 +64,7 @@ func (a *App) serve(ctx context.Context, l net.Listener) error {
 	f := feed.New(a.kinds, a.conf.feed.Options, a.log)
 	defer f.Close()
 	statements := syncserver.New(f, a.conf.sync, a.conf.server.WriteTimeout, a.log)
-	srv := httpserver.New(page, statements, a.conf.server, a.log)
+	srv := httpserver.New(page, a.conf.page.style(), statements, a.conf.server, a.log)
 	// Streams never end by themselves, so stopping ends their requests.
 	srv.BaseContext = func(net.Listener) context.Context { return ctx }
 

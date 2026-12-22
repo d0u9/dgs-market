@@ -16,3 +16,16 @@ export function healthOf(copy: Copy<unknown>, link: LinkState): Health {
   if (copy.value === undefined && link.failures === 0) return "loading";
   return "disconnected";
 }
+
+// pageHealth is that of the quotes, which every page needs. The other things a
+// page follows count only when the server cannot get them: one that still loads
+// says so in its own place.
+export function pageHealth(
+  quotes: Copy<unknown>,
+  others: readonly Copy<unknown>[],
+  link: LinkState,
+): Health {
+  const health = healthOf(quotes, link);
+  if (health !== "good") return health;
+  return others.some((c) => c.problem?.kind === "failed") ? "failing" : "good";
+}

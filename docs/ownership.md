@@ -29,5 +29,10 @@ something without a row adds the row and its owner in the same change.
 | Write a price, change or volume | `web/src/market/format.ts` | `toLocaleString` in a component |
 | Add a way to look at an instrument | `web/src/views/registry.ts` | A switch on the view |
 | Turn a date or an instant into text | `web/src/market/time.ts` | `toISOString` elsewhere |
+| Find an instrument's small line | `web/src/market/line.ts` | A search in a component |
+| Join a small line and the price now | `web/src/market/line.ts` | Adding a point in a component |
+| Put values into a catalog's text | `web/src/text/locale.ts` | `replace` in a component |
+| Read or write the page's address | `web/src/route.ts` | `location.hash` elsewhere |
+| Say which colour a rise has | `app.pageOptions.style` | A colour for up or down in the page |
 | See touches before the chart library | `web/src/chart/touches.ts` | `addEventListener` for touches in a renderer |
 | Draw a chart | `web/src/chart/` | The chart library elsewhere |

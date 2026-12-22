@@ -1,0 +1,322 @@
+/* The list and an instrument's page: figures first, colour only for direction
+   and signals. An instrument's chart takes the height that is left. */
+.ins {
+  box-sizing: border-box;
+  height: 100dvh;
+  padding: 16px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.ins a {
+  color: inherit;
+  text-decoration: none;
+}
+.ins .muted {
+  color: var(--chart-muted);
+}
+.ins-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+.ins-head h1 {
+  margin: 0;
+  font-size: 20px;
+}
+.ins-price {
+  margin-left: 12px;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.ins-change {
+  display: flex;
+  gap: 12px;
+  font-size: 15px;
+}
+.ins-change.up {
+  color: var(--chart-rise);
+}
+.ins-change.down {
+  color: var(--chart-fall);
+}
+.ins-state {
+  display: flex;
+  gap: 12px;
+  margin-left: auto;
+}
+.ins-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  margin: 0;
+  padding: 8px 0;
+  border: solid var(--line);
+  border-width: 1px 0;
+}
+.ins-facts dt {
+  font-size: 11px;
+  color: var(--chart-muted);
+}
+.ins-facts dd {
+  margin: 0;
+}
+.segmented {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 7px;
+  background: var(--bg);
+}
+.segmented button {
+  padding: 1px 8px;
+  font: inherit;
+  font-size: 11px;
+  color: var(--chart-muted);
+  background: none;
+  border: 0;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.segmented button.on {
+  color: var(--chart-text);
+  background: var(--chart-card);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+.ins-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.ins-controls .segmented {
+  background: color-mix(in srgb, var(--chart-text) 7%, transparent);
+}
+.ins-fill {
+  flex: 1;
+}
+.ins-views {
+  display: flex;
+  gap: 16px;
+}
+.ins-views a {
+  padding: 2px 0;
+  color: var(--chart-muted);
+}
+.ins-views a[aria-current] {
+  color: var(--chart-text);
+  font-weight: 600;
+  box-shadow: 0 2px var(--chart-text);
+}
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0;
+  font: inherit;
+  font-size: 12px;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.switch::before {
+  content: "";
+  width: 26px;
+  height: 16px;
+  border-radius: 8px;
+  background: radial-gradient(circle at 8px 8px, var(--chart-card) 6px, transparent 6.5px)
+    var(--chart-muted);
+}
+.switch[aria-checked="true"]::before {
+  background: radial-gradient(circle at 18px 8px, var(--chart-card) 6px, transparent 6.5px)
+    var(--chart-text);
+}
+.ins-readout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  min-height: 20px;
+  font-size: 12px;
+}
+.ins-unfinished {
+  font-weight: 600;
+}
+.c-rise {
+  color: var(--chart-rise);
+}
+.c-fall {
+  color: var(--chart-fall);
+}
+.c-neutral {
+  color: var(--chart-neutral);
+}
+.c-ema5 {
+  color: var(--chart-ema5);
+}
+.c-ema13 {
+  color: var(--chart-ema13);
+}
+.c-ema26 {
+  color: var(--chart-ema26);
+}
+.c-ema120 {
+  color: var(--chart-ema120);
+}
+.c-signal {
+  color: var(--chart-signal);
+}
+.mks {
+  overflow-y: auto;
+  font-variant-numeric: tabular-nums;
+}
+.mks-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 12px;
+}
+.mks h2 {
+  margin: 28px 0 12px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--chart-muted);
+}
+/* The name's link covers the card, its positioned charts and bands too;
+   only the swap button stays above it. */
+.mks-name a::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+}
+.mks-name a {
+  font-weight: 600;
+}
+.swap {
+  position: relative;
+  z-index: 2;
+  padding: 1px 8px;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  cursor: pointer;
+}
+.mks-card {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 14px 16px;
+  background: var(--chart-card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.mks-card:hover {
+  border-color: var(--chart-muted);
+}
+.mks-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.mks-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+}
+.mks-state {
+  display: flex;
+  gap: 8px;
+  white-space: nowrap;
+}
+.mks-price {
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.mks-card .spark {
+  height: 72px;
+}
+.mks-small {
+  font-size: 11px;
+}
+.mks-band {
+  display: grid;
+  grid-template-columns: 52px 56px 1fr 56px;
+  align-items: center;
+  gap: 8px;
+}
+.mks-band > :last-child {
+  text-align: right;
+}
+.mks-track {
+  position: relative;
+  height: 2px;
+  background: var(--line);
+}
+.mks-track i {
+  position: absolute;
+  top: -4px;
+  width: 2px;
+  height: 10px;
+  background: var(--chart-text);
+}
+.mks > .ins-head {
+  align-items: center;
+  padding: 4px 0 8px;
+}
+.mks > .ins-head > a {
+  font-size: 13px;
+  color: var(--chart-muted);
+}
+.mks > .ins-head h1 {
+  font-size: 24px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.mk-state {
+  justify-self: center;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--line);
+}
+.mk-state.open {
+  background: var(--chart-green);
+}
+/* What cannot be trusted is not said in full strength. */
+.health,
+.stale {
+  margin: 0;
+  color: var(--warn);
+}
+.health:empty {
+  display: none;
+}
+.health.loading {
+  color: var(--chart-muted);
+}
+.stale {
+  font-weight: 600;
+}
+.untrusted .ins-price,
+.untrusted .mks-price,
+.untrusted .ins-change {
+  opacity: 0.5;
+}
