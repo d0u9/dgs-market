@@ -1,6 +1,7 @@
 /* A phone's own layout. Controls are large enough for a finger. */
 .phone .segmented button,
 .phone .switch,
+.phone .language,
 .phone .ins-views a {
   min-height: 32px;
   white-space: nowrap;
@@ -126,7 +127,7 @@
   gap: 10px 16px;
   border-bottom: 0;
 }
-/* The name on one line, then the price, then its state:
+/* The name on one line, then the price, then its state and the language:
    the two empty boxes break the lines. */
 .phone .ins:not(.mks):not(.full) .ins-head::before,
 .phone .ins:not(.mks):not(.full) .ins-head::after {
@@ -145,6 +146,10 @@
 .phone .ins-state {
   order: 3;
   margin-left: 0;
+}
+.phone .ins-head .language {
+  order: 3;
+  margin-left: auto;
 }
 .phone .ins-views a {
   line-height: 32px;

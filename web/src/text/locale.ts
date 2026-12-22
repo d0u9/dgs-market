@@ -6,11 +6,22 @@ export interface Locale {
   text: Text;
 }
 
-// localeFor picks the catalog for the browser's language.
+const english: Locale = { tag: "en", text: en };
+
+// The only list of languages.
+export const locales: readonly Locale[] = [english, { tag: "zh-CN", text: zhCN }];
+
+const languageOf = (tag: string) => tag.toLowerCase().split("-")[0];
+
+// localeFor picks the catalog for a language, whatever its region; English for
+// one that has none.
 export function localeFor(language: string): Locale {
-  return language.toLowerCase().startsWith("zh")
-    ? { tag: "zh-CN", text: zhCN }
-    : { tag: "en", text: en };
+  return locales.find((l) => languageOf(l.tag) === languageOf(language)) ?? english;
+}
+
+// nextLocale is the language after this one.
+export function nextLocale(locale: Locale): Locale {
+  return locales[(locales.indexOf(locale) + 1) % locales.length] ?? english;
 }
 
 // fill replaces each {name} in template with params[name].

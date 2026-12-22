@@ -33,6 +33,7 @@ trading, sign-in, several sources at once, and sources that push.
 | Connection protocol | keepsync | `internal/syncserver` implements it |
 | Configuration | The deployment | Read once at start |
 | Range, view and swapped pairs | The page | None |
+| The language the user picked | The browser | The page |
 
 ## The market model
 
@@ -281,6 +282,8 @@ a whole; the other two add to it only that the source is failing.
 
 Whether a market is trading now uses the page's clock: an error there mislabels
 a session and nothing more. Text lives in the `en` and `zh-CN` catalogs.
+The page opens in the browser's language. A button switches to the other one, and
+the browser keeps that choice.
 
 Which of green and red is a rise differs between countries, so the deployment
 says it. The server gives it as a stylesheet, `/page.css`, which the browser loads
@@ -296,9 +299,10 @@ From the bottom up:
 | `health.ts` | How the page's data is as a whole | None here |
 | `route.ts`, `phone.ts`, `now.ts` | The address, the size of the screen, the clock | None here |
 | `text` | The catalogs and the choice of one | `health.ts` |
+| `language.ts` | The language the user picked | `text` |
 | `chart` | Draws a description of panes and series; one renderer knows the library | `market`, `text` |
 | `views` | One way to look at an instrument each: describes panes, draws nothing | `chart`'s types, `market`, `text` |
-| `pages` | The list and the instrument page, and their controls | All of the above |
+| `pages` | The list and the instrument page, and their controls | All of the above but `language.ts` |
 | `App.tsx`, `main.tsx` | Following data and choosing the page; the entry point | All of the above |
 
 `views/registry.ts` is the only list of views. Every view is offered for every

@@ -2,6 +2,7 @@ import type { KeepSync } from "@d0u9/keepsync";
 import { useCopy, useLink } from "@d0u9/keepsync/react";
 import { useMemo, useRef } from "react";
 import { pageHealth } from "./health";
+import { useLocale } from "./language";
 import { bars, lines, quotes } from "./market/model";
 import { useNow } from "./now";
 import { Boundary } from "./pages/Boundary";
@@ -10,19 +11,18 @@ import { ListPage } from "./pages/ListPage";
 import { useSwaps } from "./pages/swaps";
 import { usePhone } from "./phone";
 import { useRoute } from "./route";
-import type { Locale } from "./text/locale";
 
 interface Props {
   sync: KeepSync;
-  locale: Locale;
 }
 
 // App opens the page the address names. What the user swapped and how far the
 // list is scrolled outlive a page.
-export function App({ sync, locale }: Props) {
+export function App({ sync }: Props) {
+  const [locale, onLocale] = useLocale();
   const route = useRoute();
   const phone = usePhone();
-  const shared = { sync, locale, phone, now: useNow(), swaps: useSwaps() };
+  const shared = { sync, locale, onLocale, phone, now: useNow(), swaps: useSwaps() };
   const place = useRef(0);
   return (
     <main className={phone ? "phone" : undefined}>

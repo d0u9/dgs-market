@@ -16,6 +16,7 @@ import { Controls, type Settings } from "./Controls";
 import { barsPicture, intradayPicture, isIntraday, type Picture } from "./drawing";
 import { useFullscreen } from "./fullscreen";
 import { HealthLine } from "./HealthLine";
+import { LanguageSwitch } from "./LanguageSwitch";
 import { Facts, Headline, Stale } from "./Summary";
 import { type Swaps, useShown } from "./swaps";
 import { useTurnedInput } from "./turned";
@@ -32,6 +33,7 @@ interface Props {
   phone: boolean;
   swaps: Swaps;
   locale: Locale;
+  onLocale: (l: Locale) => void;
 }
 
 // InstrumentPage is one instrument's page: its figures, and the chosen view
@@ -44,6 +46,7 @@ export function InstrumentPage(props: Props) {
     <div className="ins">
       <header className="ins-head">
         <a href={listHref}>{locale.text.market.back}</a>
+        <LanguageSwitch locale={locale} onPick={props.onLocale} />
       </header>
       <HealthLine health={health} locale={locale} />
       {quotes.value && <p>{fill(locale.text.market.notFound, { id })}</p>}
@@ -75,6 +78,7 @@ function Page(props: Props & { quote: Quote }) {
       <header className="ins-head">
         <a href={listHref}>{locale.text.market.back}</a>
         <Headline ins={ins} swaps={swaps} now={now} locale={locale} />
+        <LanguageSwitch locale={locale} onPick={props.onLocale} />
       </header>
       <HealthLine health={health} locale={locale} />
       <Facts ins={ins} locale={locale} />

@@ -24,7 +24,12 @@ const none = { value: undefined, trusted: false, problem: null, unconfirmedSince
 const good = <T,>(value: T): Copy<T> => ({ ...none, value, trusted: true });
 const missing: Copy<Bars> = { ...none, problem: { kind: "missing" } };
 const now = Date.parse("2026-01-05T15:00:00Z"); // while AAA trades
-const shared = { now, phone: false, swaps: { has: () => false, toggle: () => {} } };
+const shared = {
+  now,
+  phone: false,
+  swaps: { has: () => false, toggle: () => {} },
+  onLocale: () => {},
+};
 
 interface ListOptions {
   quotes?: Copy<Items<Quote>>;
@@ -109,9 +114,11 @@ describe("the list", () => {
     expect(html).toContain("spark down");
   });
 
-  test("speaks the browser's language", () => {
-    expect(list({ language: "zh-TW" })).toContain(zhCN.title);
-    expect(list({ language: "fr" })).toContain("Markets");
+  test("is in one language and offers the other", () => {
+    expect(list({ language: "zh-CN" })).toContain(zhCN.title);
+    expect(list({ language: "zh-CN" })).toContain(">English</button>");
+    expect(list()).toMatch(/lang="zh-CN">\p{Script=Han}+<\/button>/u);
+    expect(instrument()).toContain('lang="zh-CN"');
   });
 });
 

@@ -12,6 +12,7 @@ import { moment } from "../market/time";
 import { instrumentHref } from "../route";
 import { fill, type Locale } from "../text/locale";
 import { HealthLine } from "./HealthLine";
+import { LanguageSwitch } from "./LanguageSwitch";
 import { Change, Session, Stale } from "./Summary";
 import { code, SwapButton, type Swaps, useShown } from "./swaps";
 
@@ -23,6 +24,7 @@ interface Props {
   phone: boolean;
   swaps: Swaps;
   locale: Locale;
+  onLocale: (l: Locale) => void;
   place: RefObject<number>; // how far the list is scrolled, kept while an instrument is open
 }
 
@@ -31,7 +33,7 @@ const phoneGroups: readonly Group[] = ["rates", "stocks", "others"];
 // ListPage lists every instrument, by group, as a card that opens its page. It
 // shows the last known prices even when they cannot be trusted, and says so.
 export function ListPage(props: Props) {
-  const { quotes, lines, health, phone, locale, place, ...shared } = props;
+  const { quotes, lines, health, phone, locale, onLocale, place, ...shared } = props;
   const { text } = locale;
   const el = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -48,6 +50,7 @@ export function ListPage(props: Props) {
     >
       <header className="ins-head">
         <h1>{text.title}</h1>
+        <LanguageSwitch locale={locale} onPick={onLocale} />
       </header>
       <HealthLine health={health} locale={locale} />
       {(phone ? phoneGroups : groups).map((group) => {

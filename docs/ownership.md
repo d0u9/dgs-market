@@ -31,6 +31,7 @@ something without a row adds the row and its owner in the same change.
 | Turn a date or an instant into text | `web/src/market/time.ts` | `toISOString` elsewhere |
 | Find an instrument's small line | `web/src/market/line.ts` | A search in a component |
 | Join a small line and the price now | `web/src/market/line.ts` | Adding a point in a component |
+| Choose the page's language | `web/src/language.ts` | `navigator.language` or storage elsewhere |
 | Put values into a catalog's text | `web/src/text/locale.ts` | `replace` in a component |
 | Read or write the page's address | `web/src/route.ts` | `location.hash` elsewhere |
 | Say which colour a rise has | `app.pageOptions.style` | A colour for up or down in the page |
