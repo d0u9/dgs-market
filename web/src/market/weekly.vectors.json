@@ -1,0 +1,50 @@
+{
+  "description": "Daily bars merged into weeks, Monday to Sunday. Rows are [day, open, high, low, close, volume]; a week is named by its Monday.",
+  "cases": [
+    {
+      "name": "a full week and one in progress",
+      "days": [
+        ["2030-03-04", 10, 12, 9, 11, 100],
+        ["2030-03-05", 11, 15, 10, 14, 200],
+        ["2030-03-08", 14, 14, 8, 9, 300],
+        ["2030-03-11", 9, 10, 9, 10, 50]
+      ],
+      "weeks": [["2030-03-04", 10, 15, 8, 9, 600], ["2030-03-11", 9, 10, 9, 10, 50]]
+    },
+    {
+      "name": "a holiday on Monday keeps the Monday as the id",
+      "days": [["2030-03-05", 5, 6, 4, 5, 10], ["2030-03-06", 5, 7, 5, 6, 10]],
+      "weeks": [["2030-03-04", 5, 7, 4, 6, 20]]
+    },
+    {
+      "name": "a week that spans the year end",
+      "days": [["2030-12-30", 1, 2, 1, 2, 1], ["2031-01-02", 2, 3, 2, 3, 1]],
+      "weeks": [["2030-12-30", 1, 3, 1, 3, 2]]
+    },
+    {
+      "name": "a week without trading has no bar",
+      "days": [["2030-03-04", 1, 1, 1, 1, 1], ["2030-03-18", 2, 2, 2, 2, 2]],
+      "weeks": [["2030-03-04", 1, 1, 1, 1, 1], ["2030-03-18", 2, 2, 2, 2, 2]]
+    },
+    {
+      "name": "Sunday belongs to the week before",
+      "days": [["2030-03-10", 3, 4, 2, 3, null]],
+      "weeks": [["2030-03-04", 3, 4, 2, 3, null]]
+    },
+    {
+      "name": "unknown values are skipped, all unknown stays unknown",
+      "days": [
+        ["2030-03-04", null, null, null, null, null],
+        ["2030-03-05", 2, 3, 1, 2, null],
+        ["2030-03-06", null, null, null, null, 5],
+        ["2030-03-11", null, null, null, null, null]
+      ],
+      "weeks": [["2030-03-04", 2, 3, 1, 2, 5], ["2030-03-11", null, null, null, null, null]]
+    },
+    {
+      "name": "no bars",
+      "days": [],
+      "weeks": []
+    }
+  ]
+}

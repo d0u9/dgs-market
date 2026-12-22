@@ -27,4 +27,7 @@ something without a row adds the row and its owner in the same change.
 | Build the logger | `app.newLogger` | A handler elsewhere |
 | Compute from quotes and bars | `web/src/market/` | Arithmetic in a component |
 | Write a price, change or volume | `web/src/market/format.ts` | `toLocaleString` in a component |
+| Add a way to look at an instrument | `web/src/views/registry.ts` | A switch on the view |
 | Turn a date or an instant into text | `web/src/market/time.ts` | `toISOString` elsewhere |
+| See touches before the chart library | `web/src/chart/touches.ts` | `addEventListener` for touches in a renderer |
+| Draw a chart | `web/src/chart/` | The chart library elsewhere |

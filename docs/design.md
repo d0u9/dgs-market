@@ -1,6 +1,6 @@
 # Design
 
-Status: agreed. The server and a plain page are built.
+Status: agreed. The server, a plain page and the chart code are built.
 
 dgs-market shows quotes and instrument charts. One Go binary reads market data
 from one source, keeps it in memory and answers pages through keepsync.
@@ -283,10 +283,15 @@ From the bottom up:
 
 | In `web/src` | Concern | May import |
 | --- | --- | --- |
-| `market` | The shapes the server sends, and what is computed from them | None here |
+| `market` | The shapes the server sends, and what is computed from them: change, weeks, the day in progress, indicators, number formats | None here |
 | `health.ts` | How the page's data is as a whole | None here |
 | `text` | The catalogs and the choice of one | `health.ts` |
+| `chart` | Draws a description of panes and series; one renderer knows the library | `market`, `text` |
+| `views` | One way to look at an instrument each: describes panes, draws nothing | `chart`'s types, `market`, `text` |
 | `QuoteList.tsx`, `App.tsx`, `main.tsx` | The plain page; following data; the entry point | All of the above |
+
+`views/registry.ts` is the only list of views. Every view is offered for every
+instrument.
 
 ## Configuration
 

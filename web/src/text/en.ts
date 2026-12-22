@@ -11,6 +11,20 @@ export const en = {
     refused: "The server refused this page.",
     failing: "The data source does not answer. Trying again.",
   } satisfies Record<Health, string>,
+  chart: {
+    price: "Price",
+    elder: "Elder Impulse",
+    impulse: "Impulse",
+    bullish: "Bullish",
+    bearish: "Bearish",
+    neutral: "Neutral",
+    ema: "EMA{n}",
+    macd: "MACD",
+    signal: "Signal",
+    histogram: "Histogram",
+    failed: "The chart could not be loaded",
+    by: "Chart by TradingView",
+  },
 };
 
 export type Text = typeof en;

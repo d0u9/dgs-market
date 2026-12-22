@@ -1,0 +1,83 @@
+/* The colours a chart names, for canvas and page alike. The renderer reads them
+   as plain values, which light-dark() is not. */
+:root {
+  --chart-green: #30a46c;
+  --chart-red: #e5484d;
+  --chart-neutral: #3b73c4;
+  --chart-text: #1d1d1f;
+  --chart-muted: #6e6e73;
+  --chart-grid: #e2e2e6;
+  --chart-card: #ffffff;
+  --chart-ema5: #c2267f;
+  --chart-ema13: #b26a00;
+  --chart-ema26: #7a4fc0;
+  --chart-ema120: #0b7f8c;
+  --chart-signal: #b26a00;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --chart-neutral: #6ea2ee;
+    --chart-text: #f5f5f7;
+    --chart-muted: #98989d;
+    --chart-grid: #2c2c2e;
+    --chart-card: #1c1c1e;
+    --chart-ema5: #f27fbd;
+    --chart-ema13: #e0a04a;
+    --chart-ema26: #b794f0;
+    --chart-ema120: #4fc3d0;
+    --chart-signal: #e0a04a;
+  }
+}
+
+/* Chart: takes the height its container leaves. */
+.lib-chart {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: var(--chart-card);
+  border: 1px solid var(--chart-grid);
+}
+.lib-chart-plot {
+  position: absolute;
+  inset: 0;
+}
+.lib-chart-by {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  z-index: 3;
+  font-size: 10px;
+  color: var(--chart-muted);
+}
+
+/* LineChart: fills its width; the class its user gives sets the height. */
+.chart {
+  position: relative;
+  min-height: 0;
+}
+.chart svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.chart path {
+  fill: none;
+  stroke: var(--chart-text);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.chart.up path {
+  stroke: var(--chart-rise);
+}
+.chart.down path {
+  stroke: var(--chart-fall);
+}
+.chart-base {
+  stroke: var(--chart-muted);
+  stroke-dasharray: 2 2;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}

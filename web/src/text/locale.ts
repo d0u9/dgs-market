@@ -12,3 +12,8 @@ export function localeFor(language: string): Locale {
     ? { tag: "zh-CN", text: zhCN }
     : { tag: "en", text: en };
 }
+
+// fill replaces each {name} in template with params[name].
+export function fill(template: string, params: Readonly<Record<string, string>>): string {
+  return template.replace(/\{(\w+)\}/g, (m, k: string) => params[k] ?? m);
+}
