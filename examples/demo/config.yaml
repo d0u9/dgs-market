@@ -1,0 +1,41 @@
+# Serves the invented data in this directory.
+version: 1
+
+server:
+  listen: 127.0.0.1:8080
+  # The host names a browser may use. There is no sign-in: this does not limit
+  # who can connect.
+  allowed_hosts: [127.0.0.1, localhost]
+  read_timeout: 10s
+  write_timeout: 10s
+  idle_timeout: 60s
+  shutdown_timeout: 5s
+
+log:
+  level: info # debug, info, warn or error
+  format: text # text or json
+
+source:
+  kind: sample
+  options:
+    dir: .
+
+# Data is loaded only while a page looks at it.
+feed:
+  refresh:
+    quotes: 30s
+    lines: 2m # the small charts
+    bars: 30m
+  retry_min: 5s # after a failure; doubles up to retry_max
+  retry_max: 5m
+  load_timeout: 20s
+  linger: 5m # how long unwatched data stays in memory
+  max_topics: 100
+  max_loads: 4 # at once
+
+# The connection to the pages.
+sync:
+  heartbeat: 15s
+  max_streams: 100
+  max_follow: 50
+  max_statement_bytes: 16384

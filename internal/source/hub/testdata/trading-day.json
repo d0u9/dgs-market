@@ -1,0 +1,63 @@
+{
+  "channel": "trading-day",
+  "dataset": "trading-day",
+  "published_at": "2026-01-05T15:07:00.000Z",
+  "fetched_at": "2026-01-05T15:07:00.000Z",
+  "fresh_until": null,
+  "objects": {
+    "instrument": {
+      "aaa": {
+        "name": "AAA",
+        "timezone": "America/New_York"
+      },
+      "usdaud": {
+        "name": "USD/AUD",
+        "timezone": "Europe/London"
+      },
+      "new": {
+        "name": "New",
+        "timezone": "UTC"
+      }
+    }
+  },
+  "items": [
+    {
+      "subject": "aaa",
+      "fetched_at": "2026-01-05T15:07:00.000Z",
+      "fresh_until": "2026-01-05T15:11:00.000Z",
+      "units": {
+        "previous_close": "USD"
+      },
+      "previous_close": 10,
+      "prices": [
+        {
+          "time": "2026-01-05T14:30:00.000Z",
+          "price": 10.4
+        },
+        {
+          "time": "2026-01-05T14:35:00.000Z",
+          "price": 10.6
+        }
+      ]
+    },
+    {
+      "subject": "usdaud",
+      "fetched_at": "2026-01-05T15:07:00.000Z",
+      "fresh_until": "2026-01-05T15:11:00.000Z",
+      "units": {
+        "previous_close": "AUD"
+      },
+      "previous_close": 1.49,
+      "prices": [
+        {
+          "time": "2026-01-05T00:00:00.000Z",
+          "price": 1.49
+        }
+      ]
+    },
+    {
+      "subject": "new",
+      "fetched_at": null
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+# Every key is required unless a comment says otherwise. The values here are
+# the recommended ones; the program has no defaults of its own.
+version: 1
+
+server:
+  listen: 127.0.0.1:8080
+  # The host names a browser may use. There is no sign-in: this does not limit
+  # who can connect.
+  allowed_hosts: [127.0.0.1, localhost]
+  read_timeout: 10s
+  write_timeout: 10s
+  idle_timeout: 60s
+  shutdown_timeout: 5s
+
+log:
+  level: info # debug, info, warn or error
+  format: text # text or json
+
+# Where the market data comes from: one adapter and its own options.
+source:
+  kind: hub
+  options:
+    base_url: https://hub.example.test/webhook/hub
+    token_env: HUB_TOKEN # the environment variable that holds the bearer token
+    max_response_bytes: 16777216
+
+# Data is loaded only while a page looks at it.
+feed:
+  refresh:
+    quotes: 30s
+    lines: 2m # the small charts
+    bars: 30m
+  retry_min: 5s # after a failure; doubles up to retry_max
+  retry_max: 5m
+  load_timeout: 20s
+  linger: 5m # how long unwatched data stays in memory
+  max_topics: 100
+  max_loads: 4 # at once
+
+# The connection to the pages.
+sync:
+  heartbeat: 15s
+  max_streams: 100
+  max_follow: 50
+  max_statement_bytes: 16384

@@ -1,0 +1,7 @@
+{
+  "items": [
+    {"id": "aaa", "name": "AAA Index", "category": "index", "symbol": "AAA", "pair": null, "currency": null, "timezone": "America/New_York", "price": 6083.3126, "previous_close": 6000, "day_open": 6000.0, "day_high": 6083.3126, "day_low": 5954.1785, "day_volume": 1200000, "high_52w": 7200.0, "low_52w": 4800.0, "as_of": "2026-01-05T21:00:00Z", "session": {"start": "2026-01-05T14:30:00Z", "end": "2026-01-05T21:00:00Z"}},
+    {"id": "bbb", "name": "BBB Company", "category": "stock", "symbol": "BBB", "pair": null, "currency": "USD", "timezone": "America/New_York", "price": 121.6663, "previous_close": 120, "day_open": 120.0, "day_high": 121.6663, "day_low": 119.0836, "day_volume": 1200000, "high_52w": 144.0, "low_52w": 96.0, "as_of": "2026-01-05T21:00:00Z", "session": {"start": "2026-01-05T14:30:00Z", "end": "2026-01-05T21:00:00Z"}},
+    {"id": "aaa-bbb", "name": "AAA/BBB", "category": "currency", "symbol": "AAABBB", "pair": {"base": "AAA", "quote": "BBB"}, "currency": "BBB", "timezone": "Etc/UTC", "price": 1.5208, "previous_close": 1.5, "day_open": 1.5, "day_high": 1.5208, "day_low": 1.4885, "day_volume": null, "high_52w": 1.8, "low_52w": 1.2, "as_of": "2026-01-05T21:00:00Z", "session": null}
+  ]
+}

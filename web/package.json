@@ -1,0 +1,21 @@
+{
+  "name": "dgs-market-web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "check": "npm run lint && tsc --noEmit"
+  },
+  "dependencies": {
+    "@d0u9/keepsync": "git+https://github.com/d0u9/keepsync.git#f7886af4d4df5bfa4740c4395b2849b2bc03e75248ec1cb9c7a30b2c808758cf"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "typescript": "7.0.2"
+  },
+  "allowScripts": {
+    "github:d0u9/keepsync#f7886af4d4df5bfa4740c4395b2849b2bc03e75248ec1cb9c7a30b2c808758cf": true
+  }
+}

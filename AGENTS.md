@@ -229,7 +229,7 @@ Do not merge these:
   handler, with level and format from configuration; records go to standard error.
   Every other module takes a `*slog.Logger` from its constructor. The standard
   library's HTTP server writes its own messages as text; `internal/httpserver`
-  hands them to that logger at `Debug`.
+  hands them to that logger at `Debug`, without the visitors' addresses.
   - `Debug`: expected in normal running, such as an outside request that is
     rejected, also for a limit, or a single failed refresh. `Info`: start, stop
     and a change of state. `Warn`: one source failed and the rest works. `Error`:

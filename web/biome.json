@@ -1,0 +1,102 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true,
+    "root": ".."
+  },
+  "files": {
+    "includes": ["src/**", "*.json", "*.ts"]
+  },
+  "formatter": {
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 100
+  },
+  "linter": {
+    "rules": {
+      "complexity": {
+        "noExcessiveLinesPerFunction": {
+          "level": "error",
+          "options": {
+            "maxLines": 60
+          }
+        }
+      },
+      "style": {
+        "noJsxLiterals": "error",
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "paths": {
+              "lightweight-charts": "Only src/chart/renderers/lightweight knows the chart library."
+            }
+          }
+        }
+      },
+      "suspicious": {
+        "noConsole": "error",
+        "noImportCycles": "error"
+      }
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["src/chart/renderers/lightweight/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/market/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "lightweight-charts": "Only src/chart/renderers/lightweight knows the chart library."
+                },
+                "patterns": [
+                  {
+                    "group": ["../**", "react", "react-dom/**"],
+                    "message": "src/market computes; it knows nothing above it."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/views/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "lightweight-charts": "Only src/chart/renderers/lightweight knows the chart library."
+                },
+                "patterns": [
+                  {
+                    "group": ["react", "react-dom/**", "../chart/**", "!../chart/types"],
+                    "message": "src/views describes; src/chart draws."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}
