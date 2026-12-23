@@ -37,4 +37,5 @@ something without a row adds the row and its owner in the same change.
 | Read or write the page's address | `web/src/route.ts` | `location.hash` elsewhere |
 | Say which colour a rise has | `app.pageOptions.style` | A colour for up or down in the page |
 | See touches before the chart library | `web/src/chart/touches.ts` | `addEventListener` for touches in a renderer |
+| Publish an image, or say its major version | `.github/workflows/image.yml` | A push by hand |
 | Draw a chart | `web/src/chart/` | The chart library elsewhere |

@@ -252,6 +252,9 @@ Do not merge these:
 
 Run `make check` before every commit: `go vet`, `gofmt`, `go mod tidy -diff`,
 `go test -race` and, in `web/`, Biome, Vitest, the type check and the build.
+`.github/workflows/image.yml` runs it for every pull request and push to `master`,
+then builds and runs the image; from `master` it publishes it. A push to `master` is
+therefore a release. A change that breaks a deployment raises `MAJOR` there.
 
 ### Guards
 
@@ -265,6 +268,7 @@ Run `make check` before every commit: `go vet`, `gofmt`, `go mod tidy -diff`,
 | `TestPrivate` | No real host, IPv4 address, mail or user's directory in any file, untracked and ignored ones included, but not what tools install, build or lock. A public site is named in its list first. `TestPrivateFinds` shows what it sees | Text |
 | `TestSourceNames` | Only the source layer names a source, the page included | Text |
 | `TestLanguage` | English only, but for the other locale catalogs | Text |
+| `TestMajor` | The README names the major version that the image workflow publishes | Text |
 | `TestDocuments` | This file names the guards and lint rules that exist, and the ownership table names code that exists | Text |
 
 | Guard elsewhere | Checks |

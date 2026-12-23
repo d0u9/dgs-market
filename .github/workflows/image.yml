@@ -1,0 +1,127 @@
+# Checks every change, and publishes an image of each push to master.
+# "Deployment" in docs/design.md says what each tag means.
+name: image
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+# One run at a time for each branch, in order, so an older commit never replaces
+# a newer image and no push is skipped.
+concurrency:
+  group: image-${{ github.ref }}
+  queue: max
+
+env:
+  IMAGE: ghcr.io/d0u9/dgs-market
+  # Raise it with a change that a running deployment cannot take as it is, such
+  # as a new configuration format.
+  MAJOR: "1"
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      # The Dockerfile alone says which Node.js builds the page.
+      - id: node
+        run: |
+          version=$(sed -n 's/^FROM .*node:\([0-9.]*\)-.*/\1/p' Dockerfile)
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ steps.node.outputs.version }}
+      # The lockfile names keepsync by its SSH address; its repository is public.
+      - run: npm ci
+        working-directory: web
+        env:
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: url.https://github.com/.insteadOf
+          GIT_CONFIG_VALUE_0: ssh://git@github.com/
+      - run: make check
+
+  # Builds and runs the image on each platform.
+  try:
+    strategy:
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          tags: dgs-market:test
+      - name: Check the example configuration
+        run: >
+          docker run --rm --read-only -e HUB_TOKEN=invented
+          -v "$PWD/config.example.yaml:/etc/dgs-market/config.yaml:ro"
+          dgs-market:test -config /etc/dgs-market/config.yaml -check
+      - name: Serve the demo
+        run: |
+          docker run -d --name demo --read-only --network host \
+            -v "$PWD/examples/demo:/demo:ro" dgs-market:test -config /demo/config.yaml
+          curl -sS --fail --retry 10 --retry-delay 1 --retry-connrefused \
+            -o page.html http://127.0.0.1:8080/
+          grep -q 'id="root"' page.html
+      - name: Show the demo's log
+        if: failure()
+        run: docker logs demo
+
+  publish:
+    if: github.event_name == 'push'
+    needs: [check, try]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # A run that is started again keeps the image its commit already has.
+      - name: Look for this commit's image
+        id: published
+        run: |
+          if docker buildx imagetools inspect "$IMAGE:sha-$GITHUB_SHA"; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build for every platform and publish
+        if: steps.published.outputs.found != 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ env.IMAGE }}:sha-${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/d0u9/dgs-market
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.licenses=MIT
+      - name: Move the rolling tags to it
+        run: >
+          docker buildx imagetools create
+          -t "$IMAGE:$MAJOR" -t "$IMAGE:latest" "$IMAGE:sha-$GITHUB_SHA"

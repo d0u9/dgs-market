@@ -344,6 +344,25 @@ One container, read-only, with the configuration mounted. The reverse proxy must
 not buffer `text/event-stream`, and should offer HTTP/2: over HTTP/1.1 a browser
 opens only a few connections to one host, and each visible tab holds one.
 
+**Releases roll.** There are no version tags in Git. `.github/workflows/image.yml`
+takes the last commit of each push to `master`, runs the checks, runs the image on
+each platform with the demo, and publishes it to `ghcr.io/d0u9/dgs-market`:
+
+| Tag | Moves | Meaning |
+| --- | --- | --- |
+| The major version, such as `1` | With each release | Safe to follow: a deployment keeps working |
+| `latest` | With each release | The newest build, whatever its major version |
+| `sha-<commit>` | Never | One build, to pin or go back to |
+
+- **`MAJOR` in the workflow owns the major version.** A change that a deployment
+  cannot take as it is, such as a new configuration format, raises it in the same
+  commit. The old tag then stays at its last build. `TestMajor` keeps the README in
+  step.
+- **Going back.** Running the workflow of an older commit again moves the rolling tags
+  to the image that commit already has.
+- **Nothing here deploys.** When to pull is the deployment's choice.
+- **Base images are pinned.** Their fixes arrive when the pin is changed.
+
 ## Open
 
 - **Display order.** The page shows instruments in the order the source gives. The

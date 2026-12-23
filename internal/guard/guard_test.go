@@ -233,6 +233,20 @@ func TestLanguage(t *testing.T) {
 	}
 }
 
+// TestMajor: the README tells people to run the major version that is published.
+func TestMajor(t *testing.T) {
+	major := regexp.MustCompile(`(?m)^  MAJOR: "(\d+)"$`).FindStringSubmatch(read(t, ".github/workflows/image.yml"))
+	if major == nil {
+		t.Fatal("the image workflow has no MAJOR")
+	}
+	text := read(t, "README.md")
+	for _, want := range []string{"dgs-market:" + major[1] + "\n", "| `" + major[1] + "` |"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("README.md lacks %q", want)
+		}
+	}
+}
+
 // TestDocuments: AGENTS.md names the guards and lint rules that exist, and all of
 // them, and the ownership table names code that exists.
 func TestDocuments(t *testing.T) {

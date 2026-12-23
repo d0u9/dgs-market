@@ -36,10 +36,20 @@ bin/dgs-market -config config.yaml -check
 ## Deployment
 
 ```sh
-docker build -t dgs-market .
-docker run --read-only -p 127.0.0.1:8080:8080 -e HUB_TOKEN \
-  -v "$PWD/config.yaml:/etc/dgs-market/config.yaml:ro" dgs-market
+docker run --pull always --read-only -p 127.0.0.1:8080:8080 -e HUB_TOKEN \
+  -v "$PWD/config.yaml:/etc/dgs-market/config.yaml:ro" ghcr.io/d0u9/dgs-market:1
 ```
+
+Each push to `master` that passes the checks publishes its last commit, for
+`linux/amd64` and `linux/arm64`:
+
+| Tag | What it is |
+| --- | --- |
+| `1` | The newest build that works with a deployment of version 1. Use this one |
+| `latest` | The newest build, across breaking changes too |
+| `sha-<commit>` | The build of one commit, by its full hash; to pin or go back |
+
+To build it yourself: `docker build -t dgs-market .`
 
 - In the container, set `server.listen` to `:8080`; on `127.0.0.1` it cannot be
   reached from outside.
