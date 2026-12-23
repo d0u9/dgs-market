@@ -57,7 +57,13 @@ export function Chart({ spec, inside = false, onHover, text }: Props) {
     if (el.current) handle.current?.update(spec, themeOf(el.current), inside);
   }, [spec, inside]);
 
-  if (failed) return <p role="status">{text.chart.failed}</p>;
+  if (failed) {
+    return (
+      <p role="status" className="alarm">
+        {text.chart.failed}
+      </p>
+    );
+  }
   return (
     <div className="lib-chart">
       <div className="lib-chart-plot" ref={el} aria-hidden="true" />

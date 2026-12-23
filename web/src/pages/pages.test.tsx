@@ -85,7 +85,9 @@ describe("the list", () => {
   test("keeps the last prices, marked, when they are not trusted", () => {
     const html = list({ health: "disconnected" });
     expect(html).toContain("untrusted");
-    expect(html).toContain("Disconnected");
+    expect(html).toContain('class="health alarm">Disconnected');
+    expect(list({ health: "loading" })).not.toContain("alarm");
+    expect(list({})).not.toContain("alarm");
     expect(html).toContain("6,083");
   });
 

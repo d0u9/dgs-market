@@ -27,7 +27,7 @@ export function Change({ ins, locale }: { ins: Quote; locale: Locale }) {
 
 // Stale marks what the source should have renewed by now.
 export function Stale({ stale, locale }: { stale: boolean; locale: Locale }) {
-  return stale ? <strong className="stale">{locale.text.stale}</strong> : null;
+  return stale ? <strong className="stale alarm">{locale.text.stale}</strong> : null;
 }
 
 // Session says whether the market is open, where it has sessions.

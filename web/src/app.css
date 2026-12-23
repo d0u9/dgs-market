@@ -2,7 +2,9 @@
   color-scheme: light dark;
   --bg: light-dark(#f5f5f7, #000000);
   --line: light-dark(#d2d2d7, #38383a);
-  --warn: light-dark(#9a4b00, #ffb566);
+  /* What is wrong, and nothing else, has this colour: it is no direction. */
+  --alarm: #ffb000;
+  --alarm-ink: #1d1d1f;
   font-family:
     -apple-system, system-ui, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   font-size: 12px;
@@ -13,4 +15,21 @@
 }
 body {
   margin: 0;
+}
+/* The one look of everything that is wrong: old data, a lost connection, a
+   failure. The sign says it without the colour. */
+.alarm {
+  font-weight: 700;
+  color: var(--alarm-ink);
+  background: var(--alarm);
+  border-radius: 5px;
+}
+.alarm::before {
+  content: "\26A0\FE0E  " / "";
+}
+p.alarm {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 8px 12px;
+  font-size: 15px;
 }

@@ -49,7 +49,7 @@ export function InstrumentPage(props: Props) {
         <LanguageSwitch locale={locale} onPick={props.onLocale} />
       </header>
       <HealthLine health={health} locale={locale} />
-      {quotes.value && <p>{fill(locale.text.market.notFound, { id })}</p>}
+      {quotes.value && <p className="alarm">{fill(locale.text.market.notFound, { id })}</p>}
     </div>
   );
 }

@@ -319,22 +319,29 @@
   background: var(--chart-green);
 }
 /* What cannot be trusted is not said in full strength. */
-.health,
-.stale {
+.health {
   margin: 0;
-  color: var(--warn);
+  color: var(--chart-muted);
+}
+/* It stays in sight while the page scrolls. */
+.health.alarm {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  color: var(--alarm-ink);
 }
 .health:empty {
   display: none;
 }
-.health.loading {
-  color: var(--chart-muted);
-}
 .stale {
-  font-weight: 600;
+  padding: 1px 8px;
+  white-space: nowrap;
 }
-.untrusted .ins-price,
-.untrusted .mks-price,
-.untrusted .ins-change {
+.mks-card:has(.stale) {
+  border-color: var(--alarm);
+  box-shadow: inset 5px 0 var(--alarm);
+}
+:is(.untrusted, .ins-head:has(.stale), .mks-card:has(.stale))
+  :is(.ins-price, .mks-price, .ins-change) {
   opacity: 0.5;
 }

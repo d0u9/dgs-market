@@ -34,6 +34,7 @@ something without a row adds the row and its owner in the same change.
 | Join a small line and the price now | `web/src/market/line.ts` | Adding a point in a component |
 | Choose the page's language | `web/src/language.ts` | `navigator.language` or storage elsewhere |
 | Put values into a catalog's text | `web/src/text/locale.ts` | `replace` in a component |
+| Mark on the page what is wrong | `web/src/app.css` | A look for a failure other than its class `alarm` |
 | Read or write the page's address | `web/src/route.ts` | `location.hash` elsewhere |
 | Say which colour a rise has | `app.pageOptions.style` | A colour for up or down in the page |
 | See touches before the chart library | `web/src/chart/touches.ts` | `addEventListener` for touches in a renderer |

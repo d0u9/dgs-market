@@ -186,12 +186,21 @@
   flex-wrap: nowrap;
   white-space: nowrap;
 }
-.phone .full .ins-head > :not(h1):not(.ins-price):not(.ins-change),
+.phone .full .ins-head > :not(h1, .ins-price, .ins-change, .ins-state:has(.stale)),
+.phone .full .ins-state > :not(.stale),
 .phone .full .ins-views,
 .phone .full .switch,
 .phone .full .segmented:not(:last-child),
 .phone .full .ins-facts {
   display: none;
+}
+/* What is wrong has a row of its own above the rest. */
+.phone .full .health {
+  grid-column: 1 / -1;
+  order: -1;
+}
+.phone .ins.full:has(> .health:not(:empty)) {
+  grid-template-rows: auto auto auto minmax(0, 1fr);
 }
 .phone .full h1 {
   font-size: 15px;
@@ -245,6 +254,10 @@
   color: var(--ink);
   background: none;
   border: 0;
+}
+/* A row of the sheet: straight, unlike a card. */
+.phone .mks-card:has(.stale) {
+  border-radius: 0;
 }
 .phone .mks-card:active {
   background: color-mix(in srgb, var(--chart-text) 6%, transparent);
@@ -306,9 +319,9 @@
 }
 .phone .mks-state .stale {
   grid-area: 2 / 3;
-  overflow: hidden;
-  font-size: 12px;
-  text-overflow: ellipsis;
+  justify-self: start;
+  padding: 0 6px;
+  font-size: 11px;
 }
 .phone .mks-card .spark {
   grid-area: 1 / 4 / 3 / 5;

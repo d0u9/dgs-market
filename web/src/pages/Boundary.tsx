@@ -17,6 +17,12 @@ export class Boundary extends Component<Props, { failed: boolean }> {
 
   override render() {
     const { text, children } = this.props;
-    return this.state.failed ? <p role="alert">{text.broken}</p> : children;
+    return this.state.failed ? (
+      <p role="alert" className="alarm">
+        {text.broken}
+      </p>
+    ) : (
+      children
+    );
   }
 }
