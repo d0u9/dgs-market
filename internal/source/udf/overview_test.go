@@ -138,3 +138,37 @@ func TestOverviewOptions(t *testing.T) {
 		t.Error("a symbol with a comma cannot be asked for in a list")
 	}
 }
+
+// Neither a nameless symbol nor one that is no longer known spoils the others.
+func TestOverviewWithoutAName(t *testing.T) {
+	second := strings.Replace(aaaEntry, `"n":"AAA"`, `"n":"BBB"`, 1)
+	entries := aaaEntry + "," + second
+	src, _, now := extended(t, &entries, func(o *options) { o.Symbols = append(o.Symbols, symbolOption{"bbb", "BBB"}) })
+	prices := func() (out []bool) {
+		*now = now.Add(time.Minute)
+		q, err := src.Quotes(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, i := range q.Items() {
+			out = append(out, i.Price != nil)
+		}
+		return out
+	}
+	entries = aaaEntry + "," + strings.Replace(second, `"name":"AAA",`, "", 1)
+	expect(t, "nameless, never known", prices(), []bool{true, false})
+	entries = aaaEntry + "," + second
+	expect(t, "both", prices(), []bool{true, true})
+	entries = aaaEntry + `,{"n":"BBB","s":"error","errmsg":"unknown_symbol"}`
+	expect(t, "not known any more", prices(), []bool{true, false})
+}
+
+// A price keeps its own time after the session, too.
+func TestOverviewAfterTheSession(t *testing.T) {
+	entries := aaaEntry
+	src, _, now := extended(t, &entries, nil)
+	*now = at("2026-01-05T22:00:00Z")
+	if q := quote(t, src); !same(q.AsOf, "2026-01-05T14:40:00Z") {
+		t.Errorf("as of %v", q.AsOf)
+	}
+}

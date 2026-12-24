@@ -110,8 +110,8 @@ the parts and asks again only for those that are too old:
 | The daily bars of a year | `refresh.days`, and when there is a new trading day |
 
 - With `/overview` it is one request for all instruments, after `refresh.minutes`.
-- Without it, and with the times below, that is about 17 requests a minute for 17
-  instruments, and 51 for the first load. The list waits for them, so a slow limit delays it.
+- Without it that is one request for each instrument each time, and three for each at the
+  first load: 51 for 17 instruments. The list waits for them, so a slow limit delays it.
 - **A part that fails keeps its last value** and is asked for again at the next refresh.
   When it fails for every instrument, the source has failed.
   When only some fail, it is recorded once for each, and once when it works again.
@@ -124,23 +124,8 @@ or state.
 
 ## Configuration
 
-```yaml
-source:
-  kind: udf
-  options:
-    base_url: https://data.example.test/udf
-    token_env: MARKET_TOKEN # optional; sent as a bearer token
-    days_per_request: 3650 # of a long daily history
-    requests_at_once: 4
-    requests_per_second: 5
-    max_response_bytes: 16777216
-    symbol_page: https://quotes.example.test/{symbol} # optional; the page links to it, with the name
-    refresh: {symbols: 24h, minutes: 1m, days: 6h}
-    overview: true # optional; whether the service has the extension
-    symbols: # in the order to show; links contain the id
-      - {id: aaa, symbol: AAA}
-      - {id: bbb, symbol: BBB}
-```
+[config.example.yaml](../config.example.yaml) has every option, with what it is for and the
+recommended value.
 
 ## Checking a service
 

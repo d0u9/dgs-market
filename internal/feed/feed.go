@@ -224,7 +224,9 @@ func (f *Feed) load(ctx context.Context, t *topic) (*reading, error) {
 func (f *Feed) early(t *topic, part Content) {
 	r, err := read(part, time.Now())
 	if err != nil {
-		return // the whole will fail in the same way, and that is told
+		// Safe to go on: the whole is still to come, and tells if it fails too.
+		f.log.Debug("a first part cannot be shown", "topic", t.name, "err", err)
+		return
 	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
