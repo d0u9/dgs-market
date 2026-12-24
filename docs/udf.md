@@ -1,6 +1,6 @@
 # The `udf` source
 
-Status: the standard layer is built. The extension, `/overview`, is agreed and not built.
+Status: built, with the extension `/overview`.
 `hub` is still there; see "What is left".
 
 What the two sides promise each other is in [udf-contract.md](udf-contract.md), and does
@@ -40,7 +40,7 @@ writes them.
 | `nextTime`, groups, search, marks | Not in all |
 | Parameters and fields of one service only | Not UDF |
 
-This is the standard layer. Of the extension layer it will use `/overview`; the two are
+This is the standard layer. Of the extension layer it uses `/overview`; the two are
 kept apart by the rules in [the contract](udf-contract.md#two-layers).
 
 ## Two pages, two layers
@@ -52,7 +52,8 @@ kept apart by the rules in [the contract](udf-contract.md#two-layers).
 
 Without `/overview` the list takes three requests for each instrument, 51 for 17. That
 works with any UDF service, and is slow where each request costs the service much. The
-configuration will say whether a service has `/overview`.
+option `overview` says whether a service has `/overview`. The answer goes through the same
+code that shows prices worked out from bars.
 
 ## What is worked out from bars
 
@@ -109,8 +110,9 @@ the parts and asks again only for those that are too old:
 | The 5-minute bars of eight days | `refresh.minutes`, and then only from the newest on; all of them after `refresh.days` |
 | The daily bars of a year | `refresh.days`, and when there is a new trading day |
 
-- With the times below that is about 17 requests a minute for 17 instruments, and 51 for
-  the first load. The list waits for them, so a slow limit delays it.
+- With `/overview` it is one request for all instruments, after `refresh.minutes`.
+- Without it, and with the times below, that is about 17 requests a minute for 17
+  instruments, and 51 for the first load. The list waits for them, so a slow limit delays it.
 - **A part that fails keeps its last value** and is asked for again at the next refresh.
   When it fails for every instrument, the source has failed.
   When only some fail, it is recorded once for each, and once when it works again.
@@ -134,6 +136,7 @@ source:
     max_response_bytes: 16777216
     symbol_page: https://quotes.example.test/{symbol} # optional; the page links to it, with the name
     refresh: {symbols: 24h, minutes: 1m, days: 6h}
+    overview: true # optional; whether the service has the extension
     symbols: # in the order to show; links contain the id
       - {id: aaa, symbol: AAA}
       - {id: bbb, symbol: BBB}
@@ -146,10 +149,9 @@ go test ./internal/source/udf -run TestContract -v -service https://data.example
 ```
 
 It holds [the contract](udf-contract.md) against a real service, with a few requests for
-each symbol. `-token` gives its token.
+each symbol. `-token` gives its token. With `-overview` it also checks that the extension
+says the same as the standard layer.
 
 ## What is left
 
-1. `/overview`: in the service, then here. `TestContract` compares it with what the
-   standard layer says.
-2. `hub` is removed. `udf` and `sample` are then the only sources.
+`hub` is removed. `udf` and `sample` are then the only sources.

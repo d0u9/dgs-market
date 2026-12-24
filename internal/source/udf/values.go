@@ -41,6 +41,9 @@ func (k known) newest(now time.Time) *day {
 	if a == nil {
 		return nil
 	}
+	if k.today != nil {
+		return a.closed(*k.today, now)
+	}
 	var d *day
 	if n := len(k.minutes); n > 0 {
 		d = &day{date: a.hours.dayOf(k.minutes[n-1].at, a.zone)}
@@ -49,11 +52,7 @@ func (k known) newest(now time.Time) *day {
 	}
 	if n := len(k.days); n > 0 {
 		if b := k.days[n-1]; d == nil || a.dayOfDaily(b).After(d.date) {
-			d = &day{date: a.dayOfDaily(b), price: b.close, open: b.open, high: b.high, low: b.low, volume: b.volume}
-			// When a day is over its price is that of its end. Before, nothing says.
-			if _, end, ok := a.hours.on(d.date, a.zone); ok && !now.Before(end) && b.close != nil {
-				d.asOf = &end
-			}
+			d = a.closed(day{date: a.dayOfDaily(b), price: b.close, open: b.open, high: b.high, low: b.low, volume: b.volume}, now)
 		}
 	}
 	if d == nil {
@@ -75,6 +74,15 @@ func (k known) newest(now time.Time) *day {
 		}
 	}
 	return d
+}
+
+// closed gives a price without a time that of the end of its day, once that is over.
+// Before, nothing says.
+func (a *about) closed(d day, now time.Time) *day {
+	if _, end, ok := a.hours.on(d.date, a.zone); ok && !now.Before(end) && d.price != nil && d.asOf == nil {
+		d.asOf = &end
+	}
+	return &d
 }
 
 // gapBefore reports whether there was a trading day before this one that is later

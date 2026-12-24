@@ -1,6 +1,7 @@
 package udf
 
 import (
+	"encoding/json/v2"
 	"flag"
 	"net/url"
 	"strings"
@@ -14,11 +15,13 @@ import (
 //
 //	go test ./internal/source/udf -run TestContract -v -service https://data.example.test/udf -symbols AAA,BBB
 //
-// Without -service it is skipped.
+// With -overview the extension is held against the standard layer too. Without -service
+// it is skipped.
 var (
-	serviceURL = flag.String("service", "", "the base address of a service")
-	symbols    = flag.String("symbols", "", "symbols it has, with commas between")
-	token      = flag.String("token", "", "its token")
+	serviceURL  = flag.String("service", "", "the base address of a service")
+	symbols     = flag.String("symbols", "", "symbols it has, with commas between")
+	token       = flag.String("token", "", "its token")
+	hasOverview = flag.Bool("overview", false, "whether it has the overview")
 )
 
 func TestContract(t *testing.T) {
@@ -50,7 +53,7 @@ func checkSymbol(t *testing.T, c *client, symbol string) {
 	if err != nil || len(days) == 0 {
 		t.Fatalf("%d days, %v", len(days), err)
 	}
-	k := known{about: a, days: days}
+	k := known{id: "x", symbol: symbol, about: a, days: days}
 	for _, b := range days {
 		checkBar(t, b)
 		if at := b.at.UTC(); !at.Equal(at.Truncate(24 * time.Hour)) {
@@ -68,12 +71,37 @@ func checkSymbol(t *testing.T, c *client, symbol string) {
 			checkBar(t, b)
 		}
 	}
+	if *hasOverview {
+		checkOverview(t, c, symbol, k, now)
+	}
 	q := k.quote(now)
 	if q.PreviousClose == nil {
-		t.Error("no previous close: a day with 5-minute bars has no daily one")
+		// The contract allows it: a day that is not sure is left out.
+		t.Log("no previous close: a day with 5-minute bars has no daily one")
 	}
 	if q.Price != nil && q.AsOf != nil {
 		t.Logf("%s, %d days, %d 5-minute bars, %v at %v", a.name, len(days), len(k.minutes), *q.Price, q.AsOf.UTC())
+	}
+}
+
+// checkOverview holds the extension against the standard layer: both say the same.
+func checkOverview(t *testing.T, c *client, symbol string, k known, now time.Time) {
+	t.Helper()
+	got, errs, err := c.overview(t.Context(), []string{symbol})
+	if err != nil || errs[0] != nil {
+		t.Fatal(err, errs)
+	}
+	o := got[0]
+	o.id, o.symbol = k.id, k.symbol
+	for what, both := range map[string][2]any{"quote": {o.quote(now), k.quote(now)}, "line": {o.line(now), k.line(now)}} {
+		a, errA := json.Marshal(both[0])
+		b, errB := json.Marshal(both[1])
+		if errA != nil || errB != nil {
+			t.Fatal(errA, errB)
+		}
+		if string(a) != string(b) {
+			t.Errorf("the overview's %s is not that of the bars:\n%.400s\n%.400s", what, a, b)
+		}
 	}
 }
 

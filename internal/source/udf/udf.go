@@ -1,6 +1,7 @@
 // Package udf reads market data from any service that speaks TradingView's UDF
 // protocol. It uses only what every such service has: what a symbol is, and its
-// bars. Every price comes from the bars.
+// bars. A service may have the overview too, an extension of ours that answers for
+// many symbols at once.
 package udf
 
 import (
@@ -27,6 +28,7 @@ type options struct {
 	MaxResponseBytes  int64          `yaml:"max_response_bytes"`
 	Refresh           refresh        `yaml:"refresh"`
 	SymbolPage        string         `yaml:"symbol_page"` // optional; {symbol} stands for the name of the symbol
+	Overview          bool           `yaml:"overview"`    // optional; whether the service has it
 	Symbols           []symbolOption `yaml:"symbols"`     // in the order to show
 }
 
@@ -48,6 +50,7 @@ type source struct {
 	daysPerRequest int
 	page           string
 	instruments    []*instrument
+	overview       *overview // nil when the service has none
 	now            func() time.Time
 	log            *slog.Logger
 }
@@ -89,6 +92,8 @@ func build(setup market.Setup, now func() time.Time) (*source, error) {
 			errs = append(errs, fmt.Errorf("symbols %d: %w", i, err))
 		case entry.Symbol == "":
 			errs = append(errs, fmt.Errorf("symbols %d: symbol is required", i))
+		case o.Overview && strings.Contains(entry.Symbol, ","):
+			errs = append(errs, fmt.Errorf("symbols %d: with overview, a symbol has no comma", i))
 		case s.find(id) != nil:
 			errs = append(errs, fmt.Errorf("symbols %d: its id is used twice", i))
 		}
@@ -96,6 +101,9 @@ func build(setup market.Setup, now func() time.Time) (*source, error) {
 	}
 	if err := errors.Join(errs...); err != nil {
 		return nil, err
+	}
+	if o.Overview {
+		s.overview = &overview{busy: make(chan struct{}, 1)}
 	}
 	s.client = newClient(base, token, o)
 	return s, nil
@@ -142,12 +150,11 @@ func (s *source) Lines(ctx context.Context) (market.Lines, error) {
 // load brings every instrument up to date. One that fails keeps what was known of
 // it; when none succeeds, the service fails.
 func (s *source) load(ctx context.Context) ([]known, error) {
-	out, errs := make([]known, len(s.instruments)), make([]error, len(s.instruments))
-	var all sync.WaitGroup
-	for n, i := range s.instruments {
-		all.Go(func() { out[n], errs[n] = s.update(ctx, i) })
+	load := s.loadEach
+	if s.overview != nil {
+		load = s.loadOverview
 	}
-	all.Wait()
+	out, errs := load(ctx)
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -160,6 +167,16 @@ func (s *source) load(ctx context.Context) ([]known, error) {
 		s.note(i, errs[n])
 	}
 	return out, nil
+}
+
+func (s *source) loadEach(ctx context.Context) ([]known, []error) {
+	out, errs := make([]known, len(s.instruments)), make([]error, len(s.instruments))
+	var all sync.WaitGroup
+	for n, i := range s.instruments {
+		all.Go(func() { out[n], errs[n] = s.update(ctx, i) })
+	}
+	all.Wait()
+	return out, errs
 }
 
 // note records when one instrument begins to fail while others work, and when it

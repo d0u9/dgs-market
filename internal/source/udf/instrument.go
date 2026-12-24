@@ -32,6 +32,7 @@ type known struct {
 	about   *about // nil when the service does not know it, or has not said yet
 	minutes []bar  // of five minutes each, for a week and a little
 	days    []bar  // for a year and a little
+	today   *day   // of an overview, which has worked it out; minutes are then by the hour
 	until   *time.Time
 	page    string // the option symbol_page
 }
@@ -53,8 +54,12 @@ func (s *source) update(ctx context.Context, i *instrument) (known, error) {
 	case <-ctx.Done():
 		return known{}, ctx.Err()
 	}
+	return s.updated(i, s.refreshParts(ctx, i))
+}
+
+// updated gives what is known after a try that ended in err. The caller holds busy.
+func (s *source) updated(i *instrument, err error) (known, error) {
 	i.parts.id, i.parts.symbol, i.parts.page = i.id, i.symbol, s.page
-	err := s.refreshParts(ctx, i)
 	i.parts.until = nil
 	switch {
 	case errors.Is(err, market.ErrMissing):
@@ -125,16 +130,20 @@ func (s *source) refreshAbout(ctx context.Context, i *instrument) error {
 	}
 	a, err := s.client.symbol(ctx, i.symbol)
 	if errors.Is(err, market.ErrMissing) {
-		i.parts = known{id: i.id, symbol: i.symbol, page: s.page}
+		i.parts = known{}
 	}
 	if err != nil {
 		return err
 	}
+	s.setAbout(i, a)
+	return nil
+}
+
+func (s *source) setAbout(i *instrument, a *about) {
 	if a.hours == nil && (i.parts.about == nil || i.parts.about.hours != nil) {
 		s.log.Warn("the hours of an instrument cannot be read", "instrument", string(i.id))
 	}
 	i.parts.about, i.aboutAt = a, s.now()
-	return nil
 }
 
 func old(now, at time.Time, after time.Duration) bool { return at.IsZero() || now.Sub(at) >= after }

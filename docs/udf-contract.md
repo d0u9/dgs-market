@@ -92,11 +92,11 @@ All that a list shows of many symbols, in one answer. It has the form of UDF's `
 {"s": "ok", "d": [
   {"n": "AAA", "s": "ok", "v": {
     "symbol": {"name": "AAA", "ticker": "aaa", "timezone": "America/New_York", "session": "0930-1600"},
-    "lp": 12.5, "lp_time": 1767623700, "prev_close_price": 12.1,
+    "trading_day": 1767571200, "lp": 12.5, "lp_time": 1767623700, "prev_close_price": 12.1,
     "open_price": 12.2, "high_price": 12.6, "low_price": 12.1, "volume": 5000,
     "price_52_week_high": 15.0, "price_52_week_low": 9.5,
     "day": {"t": [1767623400, 1767623700], "c": [12.4, 12.5]},
-    "week": {"t": [1767366000, 1767369600], "c": [12.0, 12.1]}
+    "week": {"t": [1767384000, 1767621600], "c": [12.1, 12.5]}
   }},
   {"n": "BBB", "s": "error", "errmsg": "unknown_symbol"}
 ]}
@@ -108,12 +108,16 @@ asked for. An entry with `s` `error` is about that symbol only.
 | Field of `v` | | Meaning |
 | --- | --- | --- |
 | `symbol` | Required | What `/symbols` answers |
-| `lp`, `lp_time` | Optional | The price now, and the beginning of the bar it is from |
+| `trading_day` | Required with a price | The newest day there are prices of, as `t` of its daily bar |
+| `lp`, `lp_time` | Optional | The price now, and the beginning of the 5-minute bar it is from; no time when it is from a daily bar |
 | `prev_close_price` | Optional | The close of the trading day before that of `lp` |
 | `open_price`, `high_price`, `low_price`, `volume` | Optional | Of the trading day of `lp`, so far |
 | `price_52_week_high`, `price_52_week_low` | Optional | Of 52 weeks, that day included |
-| `day` | Optional | The finished 5-minute bars of that day, as `t` and `c` |
-| `week` | Optional | The last seven days, as `t` and `c`: when each finished hour begins, and its last price |
+| `day` | Optional | The 5-minute bars of that day, as `t` and `c` |
+| `week` | Optional | At least the last seven days, as `t` and `c`: when each hour begins, and its last price |
+
+As in `/history`, the last bar and the last hour may be in progress. An entry with the
+`errmsg` `unknown_symbol` is of a symbol the service does not know.
 
 What is not known is left out or null. The change of the day is not sent: it follows from
 `lp` and `prev_close_price`.
