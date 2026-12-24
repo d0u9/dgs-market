@@ -17,7 +17,11 @@ import (
 // Options are the limits and times of a stream, and a part of the
 // configuration.
 type Options struct {
-	Heartbeat         time.Duration `yaml:"heartbeat"`
+	Heartbeat time.Duration `yaml:"heartbeat"`
+	// ExtraBeat is how long after data an extra heartbeat follows, unless more
+	// data comes first. Safari before 27.3 can hold back the end of what it
+	// received until something else arrives (WebKit bug 322545).
+	ExtraBeat         time.Duration `yaml:"extra_beat"`
 	MaxStreams        int           `yaml:"max_streams"`
 	MaxFollow         int           `yaml:"max_follow"`
 	MaxStatementBytes int64         `yaml:"max_statement_bytes"`
@@ -27,6 +31,9 @@ type Options struct {
 func (o *Options) Check(bad func(key, problem string)) {
 	if o.Heartbeat.Milliseconds() <= 0 { // pages are told it in milliseconds
 		bad("heartbeat", "must be at least 1ms")
+	}
+	if o.ExtraBeat <= 0 || o.ExtraBeat >= o.Heartbeat {
+		bad("extra_beat", "must be more than 0 and less than heartbeat")
 	}
 }
 
@@ -113,16 +120,22 @@ func (s *server) stream(w http.ResponseWriter, r *http.Request, st statement, fo
 	pending[0].BeatMS = s.opts.Heartbeat.Milliseconds()
 	beat := time.NewTicker(s.opts.Heartbeat)
 	defer beat.Stop()
+	var extra <-chan time.Time // nil, so never, until data was sent
 	for {
 		for _, m := range pending {
 			if err := s.send(w, rc, m); err != nil {
 				return err
+			}
+			if len(m.Facts) > 0 {
+				extra = time.After(s.opts.ExtraBeat)
 			}
 		}
 		select {
 		case <-r.Context().Done():
 			return nil
 		case <-beat.C:
+			pending = []message{{}}
+		case <-extra:
 			pending = []message{{}}
 		case <-follower.Changed():
 			pending = nil

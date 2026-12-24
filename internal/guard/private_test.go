@@ -11,7 +11,7 @@ import (
 
 // publicHosts are the sites this repository may name. Any other host is invented,
 // under example.test.
-var publicHosts = []string{"biomejs.dev", "gcr.io", "ghcr.io", "github.com", "www.tradingview.com", "www.w3.org"}
+var publicHosts = []string{"biomejs.dev", "bugs.webkit.org", "gcr.io", "ghcr.io", "github.com", "www.tradingview.com", "www.w3.org"}
 
 var (
 	links     = regexp.MustCompile(`\b[a-z][a-z+]*://[^\s"'<>()\x60]+`)

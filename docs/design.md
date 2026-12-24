@@ -226,6 +226,11 @@ runs its samples in the tests. It knows topics only by name.
   failure becomes `failed`, which leaves the page its copy. The text a page
   receives never contains an address or a source's answer.
 - `change` is not used: every fact is a whole value.
+- Shortly after data, one more heartbeat follows unless more data comes first.
+  Safari before 27.3 can hold back the end of a message until something else
+  arrives ([WebKit bug 322545](https://bugs.webkit.org/show_bug.cgi?id=322545));
+  the page would then wait for the next heartbeat. Every browser gets it: what a
+  browser calls itself does not tell reliably whether it has the bug.
 - Streams are not compressed yet. A century of days is 2.2 MB of JSON and 0.5 MB
   with gzip, at 1 MB of memory for each stream (see "Open").
 

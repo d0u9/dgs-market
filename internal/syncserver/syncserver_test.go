@@ -63,7 +63,7 @@ func (h *harness) set(data any, err error) {
 }
 
 var testOptions = Options{
-	Heartbeat: time.Hour, MaxStreams: 2, MaxFollow: 3, MaxStatementBytes: 500,
+	Heartbeat: time.Hour, ExtraBeat: time.Hour, MaxStreams: 2, MaxFollow: 3, MaxStatementBytes: 500,
 }
 
 func serve(t *testing.T, opts Options) *harness {
@@ -157,6 +157,48 @@ func TestValueAfterMissing(t *testing.T) {
 	c.messages(map[string]feed.State{"x": {Problem: feed.Missing}})
 	if f := c.messages(map[string]feed.State{"x": {Value: "1", Version: "a"}})[0].Facts["x"]; f.Same || f.Value == nil {
 		t.Errorf("got %+v", f)
+	}
+}
+
+func TestExtraBeat(t *testing.T) {
+	opts := testOptions
+	opts.Heartbeat, opts.ExtraBeat = 2*time.Second, 50*time.Millisecond
+	h := serve(t, opts)
+	start := time.Now()
+	p := h.state(t, `{"follow":{"x":{}}}`)
+	facts := func(value string) {
+		t.Helper()
+		for {
+			if m := p.next(); strings.Contains(m, value) {
+				return
+			} else if strings.Contains(m, `"facts"`) {
+				t.Fatalf("got %s, want %s", m, value)
+			}
+		}
+	}
+	facts(`"value":1`)
+	p.expect(`{}`)
+	// One is enough: the next message is the next data.
+	time.Sleep(4 * opts.ExtraBeat)
+	h.set(2, nil)
+	if m := p.next(); !strings.Contains(m, `"value":2`) {
+		t.Errorf("got %s", m)
+	}
+	p.expect(`{}`)
+	if waited := time.Since(start); waited >= opts.Heartbeat {
+		t.Errorf("only the heartbeat came, after %v", waited)
+	}
+}
+
+func TestExtraBeatOnlyAfterData(t *testing.T) {
+	opts := testOptions
+	opts.Heartbeat, opts.ExtraBeat = 200*time.Millisecond, 10*time.Millisecond
+	p := serve(t, opts).state(t, `{}`)
+	p.expect(`{"beat_ms":200}`)
+	start := time.Now()
+	p.expect(`{}`)
+	if waited := time.Since(start); waited < opts.Heartbeat/2 {
+		t.Errorf("a heartbeat after %v, without data", waited)
 	}
 }
 

@@ -55,6 +55,7 @@ feed:
 # The connection to the pages.
 sync:
   heartbeat: 15s
+  extra_beat: 250ms # after data: Safari before 27.3 can hold back its end until more comes
   max_streams: 100
   max_follow: 50
   max_statement_bytes: 16384

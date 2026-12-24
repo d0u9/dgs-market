@@ -38,6 +38,7 @@ func TestValidation(t *testing.T) {
 		"retry_min: 5s":          {"retry_min: 6m", "feed.retry_min"},
 		"  max_loads: 4":         {"", "feed.max_loads"},
 		"heartbeat: 15s":         {"heartbeat: 1us", "sync.heartbeat"},
+		"extra_beat: 250ms":      {"extra_beat: 15s", "sync.extra_beat"},
 		"max_streams: 100":       {"max_streems: 100", "max_streems"},
 		"page:\n  rise_color: green # green or red; a fall takes the other\n": {"", "sections"},
 		"  max_statement_bytes: 16384\n":                                      {"", "sync.max_statement_bytes"},
