@@ -11,8 +11,9 @@ import (
 // error of a Source means that the attempt failed.
 var ErrMissing = errors.New("the source does not have this instrument")
 
-// Source is where market data comes from. It keeps no cache, does not retry
-// and is safe for concurrent use. Its errors never contain an address, a
+// Source is where market data comes from. It does not retry and is safe for
+// concurrent use. It keeps nothing but parts of its answers, where a service has
+// to be spared. Its errors never contain an address, a
 // credential or a value it received.
 type Source interface {
 	Quotes(ctx context.Context) (Quotes, error)

@@ -31,6 +31,8 @@ bin/dgs-market -config config.yaml -check
 
 - `hub`: a data hub over HTTP. Its bearer token is read from the environment
   variable that `token_env` names, never from the file.
+- `udf`: any service that speaks TradingView's UDF protocol. [docs/udf.md](docs/udf.md)
+  has what is used of it and the options.
 - `sample`: files such as those in [examples/demo](examples/demo).
 
 ## Deployment

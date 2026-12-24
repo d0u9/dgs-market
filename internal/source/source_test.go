@@ -33,6 +33,7 @@ const secret = "hunter2"
 var harnesses = map[string]func(*testing.T, upstream) market.Setup{
 	"hub":    hubUpstream,
 	"sample": sampleUpstream,
+	"udf":    udfUpstream,
 }
 
 func TestAdapters(t *testing.T) {
@@ -140,6 +141,41 @@ func hubUpstream(t *testing.T, u upstream) market.Setup {
 	}))
 	t.Cleanup(srv.Close)
 	return setup(map[string]any{"BaseURL": srv.URL, "TokenEnv": "T", "MaxResponseBytes": int64(1 << 20)}, "")
+}
+
+func udfUpstream(t *testing.T, u upstream) market.Setup {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		answer := `{"s":"no_data"}`
+		switch {
+		case r.URL.Path == "/symbols":
+			answer = `{"name":"AAA","description":"AAA Index","type":"index","timezone":"America/New_York"}`
+		case r.FormValue("from") < "1767571200" && r.FormValue("to") > "1767571200": // 5 January 2026
+			answer = `{"s":"ok","t":[1767571200],"c":[null]}`
+		}
+		switch u {
+		case failing:
+			http.Error(w, secret, http.StatusBadGateway)
+			return
+		case malformed:
+			answer = `{"name":["` + secret + `"],"t":"` + secret + `"}`
+		}
+		_, _ = w.Write([]byte(answer))
+	}))
+	t.Cleanup(srv.Close)
+	s := setup(map[string]any{
+		"BaseURL": srv.URL, "TokenEnv": "T", "DaysPerRequest": 3650, "RequestsAtOnce": 4, "RequestsPerSecond": 1000,
+		"MaxResponseBytes": int64(1 << 20),
+	}, "")
+	flat := s.Options
+	s.Options = func(into any) error {
+		symbols := reflect.ValueOf(into).Elem().FieldByName("Symbols")
+		symbols.Grow(1)
+		symbols.SetLen(1)
+		symbols.Index(0).FieldByName("ID").SetString("aaa")
+		symbols.Index(0).FieldByName("Symbol").SetString("AAA")
+		return flat(into)
+	}
+	return s
 }
 
 func sampleUpstream(t *testing.T, u upstream) market.Setup {

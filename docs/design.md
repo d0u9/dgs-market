@@ -103,8 +103,9 @@ and failures; the constructors check ids, numbers, currencies, time zones and or
 One interface, in `internal/market`:
 
 ```go
-// Source is where market data comes from. It keeps no cache, does not retry
-// and is safe for concurrent use.
+// Source is where market data comes from. It does not retry and is safe for
+// concurrent use. It keeps nothing but parts of its answers, where a service has
+// to be spared.
 type Source interface {
 	Quotes(ctx context.Context) (Quotes, error)
 	Lines(ctx context.Context) (Lines, error)
@@ -142,6 +143,7 @@ A credential is an environment variable that an option ending in `_env` names.
 ### First adapters
 
 - **`hub`** reads the data hub described below.
+- **`udf`** reads any service that speaks TradingView's UDF protocol: [udf.md](udf.md).
 - **`sample`** reads invented data from files. It serves the demo and the tests,
   and shows that the interface fits more than one source.
 

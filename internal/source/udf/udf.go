@@ -1,0 +1,189 @@
+// Package udf reads market data from any service that speaks TradingView's UDF
+// protocol. It uses only what every such service has: what a symbol is, and its
+// bars. Every price comes from the bars.
+package udf
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net/url"
+	"slices"
+	"sync"
+	"time"
+
+	"github.com/d0u9/dgs-market/internal/market"
+)
+
+type options struct {
+	BaseURL  string `yaml:"base_url"`
+	TokenEnv string `yaml:"token_env"` // optional
+	// DaysPerRequest is how much of a long daily history is asked for at once.
+	DaysPerRequest    int            `yaml:"days_per_request"`
+	RequestsAtOnce    int            `yaml:"requests_at_once"`
+	RequestsPerSecond int            `yaml:"requests_per_second"`
+	MaxResponseBytes  int64          `yaml:"max_response_bytes"`
+	Refresh           refresh        `yaml:"refresh"`
+	Symbols           []symbolOption `yaml:"symbols"` // in the order to show
+}
+
+// refresh is how old each part of the data may be before it is asked for again.
+type refresh struct {
+	Symbols time.Duration `yaml:"symbols"`
+	Minutes time.Duration `yaml:"minutes"`
+	Days    time.Duration `yaml:"days"`
+}
+
+type symbolOption struct {
+	ID     string `yaml:"id"`
+	Symbol string `yaml:"symbol"`
+}
+
+type source struct {
+	client         *client
+	refresh        refresh
+	daysPerRequest int
+	instruments    []*instrument
+	now            func() time.Time
+}
+
+// New reads the options. It makes no request.
+func New(setup market.Setup) (market.Source, error) {
+	return build(setup, time.Now)
+}
+
+func build(setup market.Setup, now func() time.Time) (*source, error) {
+	var o options
+	if err := setup.Options(&o); err != nil {
+		return nil, err
+	}
+	base, err := url.Parse(o.BaseURL)
+	var errs []error
+	if err != nil || !slices.Contains([]string{"http", "https"}, base.Scheme) || base.Host == "" {
+		errs = append(errs, errors.New("base_url must be an http or https address"))
+	}
+	token := ""
+	if o.TokenEnv != "" {
+		if token = setup.Getenv(o.TokenEnv); token == "" {
+			errs = append(errs, errors.New("token_env must name a variable that holds the token"))
+		}
+	}
+	s := &source{refresh: o.Refresh, daysPerRequest: o.DaysPerRequest, now: now}
+	if len(o.Symbols) == 0 {
+		errs = append(errs, errors.New("symbols must list at least one"))
+	}
+	for i, entry := range o.Symbols {
+		id, err := market.ParseID(entry.ID)
+		switch {
+		case err != nil:
+			errs = append(errs, fmt.Errorf("symbols %d: %w", i, err))
+		case entry.Symbol == "":
+			errs = append(errs, fmt.Errorf("symbols %d: symbol is required", i))
+		case s.find(id) != nil:
+			errs = append(errs, fmt.Errorf("symbols %d: its id is used twice", i))
+		}
+		s.instruments = append(s.instruments, &instrument{id: id, symbol: entry.Symbol, busy: make(chan struct{}, 1)})
+	}
+	if err := errors.Join(errs...); err != nil {
+		return nil, err
+	}
+	s.client = newClient(base, token, o)
+	return s, nil
+}
+
+func (s *source) find(id market.ID) *instrument {
+	i := slices.IndexFunc(s.instruments, func(i *instrument) bool { return i.id == id })
+	if i < 0 {
+		return nil
+	}
+	return s.instruments[i]
+}
+
+func (s *source) Quotes(ctx context.Context) (market.Quotes, error) {
+	known, err := s.load(ctx)
+	if err != nil {
+		return market.Quotes{}, err
+	}
+	out := make([]market.Quote, len(known))
+	for i, k := range known {
+		out[i] = k.quote(s.now())
+	}
+	return market.NewQuotes(out)
+}
+
+func (s *source) Lines(ctx context.Context) (market.Lines, error) {
+	known, err := s.load(ctx)
+	if err != nil {
+		return market.Lines{}, err
+	}
+	out := make([]market.Line, len(known))
+	for i, k := range known {
+		out[i] = k.line(s.now())
+	}
+	return market.NewLines(out)
+}
+
+// load brings every instrument up to date. One that fails keeps what was known of
+// it; when none succeeds, the service fails.
+func (s *source) load(ctx context.Context) ([]known, error) {
+	out, errs := make([]known, len(s.instruments)), make([]error, len(s.instruments))
+	var all sync.WaitGroup
+	for n, i := range s.instruments {
+		all.Go(func() { out[n], errs[n] = s.update(ctx, i) })
+	}
+	all.Wait()
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	if !slices.Contains(errs, nil) {
+		return nil, errs[0]
+	}
+	return out, nil
+}
+
+// Bars asks for the history in pieces, backward from now, until one is empty. Each
+// piece ends where the last one began, so that a service may give less than asked.
+func (s *source) Bars(ctx context.Context, id market.ID) (market.Bars, error) {
+	i := s.find(id)
+	if i == nil {
+		return market.Bars{}, market.ErrMissing
+	}
+	about, err := s.about(ctx, i)
+	if err != nil {
+		return market.Bars{}, err
+	}
+	now := s.now()
+	var pieces [][]bar
+	for to := now; to.After(oldest); {
+		from := later(to.AddDate(0, 0, -s.daysPerRequest), oldest)
+		piece, err := s.client.history(ctx, about.ticker, about.daily, from, to)
+		if err != nil {
+			return market.Bars{}, err
+		}
+		if len(piece) == 0 {
+			break
+		}
+		pieces = append(pieces, piece)
+		to = piece[0].at
+	}
+	slices.Reverse(pieces)
+	var out []market.Bar
+	for _, b := range slices.Concat(pieces...) {
+		if day := about.dayOfDaily(b); about.over(day, now) {
+			out = append(out, market.Bar{
+				Day: day.Format(time.DateOnly), Open: b.open, High: b.high, Low: b.low, Close: b.close, Volume: b.volume,
+			})
+		}
+	}
+	return market.NewBars(out, nil)
+}
+
+// oldest is before any exchange's prices that a service would have by day.
+var oldest = time.Date(1800, 1, 1, 0, 0, 0, 0, time.UTC)
+
+func later(a, b time.Time) time.Time {
+	if a.After(b) {
+		return a
+	}
+	return b
+}
