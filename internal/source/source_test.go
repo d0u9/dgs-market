@@ -3,6 +3,7 @@ package source
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"maps"
 	"net/http"
 	"net/http/httptest"
@@ -204,7 +205,7 @@ func sampleUpstream(t *testing.T, u upstream) market.Setup {
 
 // setup fills the adapter's option struct by field name.
 func setup(values map[string]any, dir string) market.Setup {
-	return market.Setup{Dir: dir, Getenv: func(string) string { return secret }, Options: func(into any) error {
+	return market.Setup{Dir: dir, Log: slog.New(slog.DiscardHandler), Getenv: func(string) string { return secret }, Options: func(into any) error {
 		for name, v := range values {
 			reflect.ValueOf(into).Elem().FieldByName(name).Set(reflect.ValueOf(v))
 		}

@@ -34,8 +34,9 @@ func New(configPath string, getenv func(string) string, logs io.Writer) (*App, e
 	if err != nil {
 		return nil, err
 	}
+	log := newLogger(conf.log, logs)
 	src, err := source.New(conf.source.Kind, market.Setup{
-		Options: conf.source.Options.Decode, Getenv: getenv, Dir: filepath.Dir(configPath),
+		Options: conf.source.Options.Decode, Getenv: getenv, Dir: filepath.Dir(configPath), Log: log,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", configPath, err)
@@ -44,7 +45,7 @@ func New(configPath string, getenv func(string) string, logs io.Writer) (*App, e
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", configPath, err)
 	}
-	return &App{conf: conf, kinds: kinds, log: newLogger(conf.log, logs)}, nil
+	return &App{conf: conf, kinds: kinds, log: log}, nil
 }
 
 // Run listens and serves until ctx ends.

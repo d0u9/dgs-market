@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json/v2"
 	"errors"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -86,7 +87,8 @@ func unix(s string) int64 { return at(s).Unix() }
 func usual(resolution string, from, to int64) [][]any {
 	all := map[string][][]any{
 		"D": {
-			{unix("2024-12-02T00:00:00Z"), 90, 99, 80, 90, 1}, // more than 52 weeks ago
+			{unix("2024-12-02T00:00:00Z"), 90, 99, 80, 90, 1},
+			{unix("2026-01-01T00:00:00Z") - 366*86400, 40, 50, 5, 40, 1}, // asked for, though more than 52 weeks ago
 			{unix("2025-06-02T00:00:00Z"), 14, 15, 13, 14, 100},
 			{unix("2026-01-02T00:00:00Z"), 9, 10.5, 8, 10, 900},
 			{unix("2026-01-05T00:00:00Z"), 10.2, 11, 10.1, 10.9, 30}, // in progress
@@ -137,7 +139,7 @@ func good(base string) options {
 }
 
 func with(o options, token string) market.Setup {
-	return market.Setup{Getenv: func(string) string { return token }, Options: func(into any) error {
+	return market.Setup{Log: slog.New(slog.DiscardHandler), Getenv: func(string) string { return token }, Options: func(into any) error {
 		*into.(*options) = o
 		return nil
 	}}
@@ -241,9 +243,9 @@ func TestBars(t *testing.T) {
 		}
 		return out
 	}
-	expect(t, "in the session", days(), []string{"2024-12-02", "2025-06-02", "2026-01-02"})
+	expect(t, "in the session", days(), []string{"2024-12-02", "2024-12-31", "2025-06-02", "2026-01-02"})
 	*now = at("2026-01-05T21:00:00Z")
-	expect(t, "after it", days(), []string{"2024-12-02", "2025-06-02", "2026-01-02", "2026-01-05"})
+	expect(t, "after it", days(), []string{"2024-12-02", "2024-12-31", "2025-06-02", "2026-01-02", "2026-01-05"})
 	if _, err := src.Bars(t.Context(), "bbb"); err != market.ErrMissing {
 		t.Errorf("another id: %v", err)
 	}
@@ -383,7 +385,6 @@ func TestAnswers(t *testing.T) {
 		"no zone":               {"symbols", 200, `{"name":"AAA"}`, "unknown time zone"},
 		"no days":               {"symbols", 200, `{"name":"AAA","timezone":"UTC","supported_resolutions":["5"]}`, "no daily bars"},
 		"not JSON":              {"symbols", 200, `Datafeed version`, "not valid JSON"},
-		"to another address":    {"symbols", 302, ``, "status 302"},
 		"no token":              {"history", 401, ``, "status 401"},
 		"too large":             {"history", 200, strings.Repeat(" ", 1<<20+1), "larger than max_response_bytes"},
 		"an error":              {"history", 200, `{"s":"error","errmsg":"hunter2"}`, "reports an error"},
@@ -566,5 +567,76 @@ func TestPairAndLink(t *testing.T) {
 		if _, err := New(with(o, "token")); err == nil {
 			t.Errorf("%s: accepted", page)
 		}
+	}
+}
+
+// Another address must not get the token.
+func TestRedirect(t *testing.T) {
+	reached := false
+	other := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { reached = true }))
+	defer other.Close()
+	srv := httptest.NewServer(http.RedirectHandler(other.URL, http.StatusFound))
+	defer srv.Close()
+	src, err := New(with(good(srv.URL), "token"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := src.Quotes(t.Context()); err == nil || !strings.Contains(err.Error(), "status 302") || reached {
+		t.Errorf("got %v, reached %v", err, reached)
+	}
+}
+
+// A service may put a day at the exchange's midnight or opening. Prices of more than a
+// week ago are not in the week's line.
+func TestDates(t *testing.T) {
+	shanghai := &about{zone: zone(t, "Asia/Shanghai")}
+	for _, when := range []string{"2026-01-05T00:00:00Z", "2026-01-04T16:00:00Z", "2026-01-05T01:30:00Z"} {
+		expect(t, when, shanghai.dayOfDaily(bar{at: at(when)}), date("2026-01-05"))
+	}
+	k := known{about: shanghai, minutes: []bar{{at: at("2025-12-29T02:00:00Z"), close: new(1.0)}, {at: at("2026-01-05T02:00:00Z"), close: new(2.0)}}}
+	if week := k.line(at("2026-01-05T06:00:00Z")).Week; len(week) != 1 || *week[0].Value != 2 {
+		t.Errorf("the week is %+v", week)
+	}
+}
+
+// The 5-minute bars are asked for whole as often as the days: they may be corrected.
+func TestAllMinutesAgain(t *testing.T) {
+	var from []int64
+	s := &service{}
+	s.bars = func(resolution string, begin, to int64) [][]any {
+		if resolution == "5" {
+			from = append(from, begin)
+		}
+		return usual(resolution, begin, to)
+	}
+	src, now := start(t, s)
+	for _, after := range []time.Duration{0, time.Minute, 6 * time.Hour} {
+		*now = morning.Add(after)
+		quote(t, src)
+	}
+	expect(t, "asked from", from, []int64{morning.Add(-keptMinutes).Unix(), unix("2026-01-05T14:40:00Z"), morning.Add(6*time.Hour - keptMinutes).Unix()})
+}
+
+// One instrument that fails is recorded once, and once when it works again.
+func TestNotes(t *testing.T) {
+	down := true
+	src, now := start(t, &service{answer: func(r *http.Request) (int, string) {
+		if down && r.FormValue("symbol") == "BBB" {
+			return http.StatusBadGateway, "hunter2"
+		}
+		return 0, ""
+	}})
+	var logs strings.Builder
+	src.log = slog.New(slog.NewTextHandler(&logs, nil))
+	src.instruments = append(src.instruments, &instrument{id: "bbb", symbol: "BBB", busy: make(chan struct{}, 1)})
+	for range 3 {
+		*now = now.Add(time.Minute)
+		quote(t, src)
+	}
+	down = false
+	quote(t, src)
+	got := logs.String()
+	if strings.Count(got, "\n") != 2 || !strings.Contains(got, `cannot be loaded" instrument=bbb`) || !strings.Contains(got, `loaded again" instrument=bbb`) || strings.Contains(got, "hunter2") {
+		t.Errorf("recorded:\n%s", got)
 	}
 }

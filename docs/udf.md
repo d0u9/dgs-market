@@ -100,6 +100,7 @@ the parts and asks again only for those that are too old:
   the first load. The list waits for them, so a slow limit delays it.
 - **A part that fails keeps its last value** and is asked for again at the next refresh.
   When it fails for every instrument, the source has failed.
+  When only some fail, it is recorded once for each, and once when it works again.
 - The whole history of one instrument is asked for when its page is opened, and not kept
   here.
 

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"sync/atomic"
 	"time"
 
 	"github.com/d0u9/dgs-market/internal/market"
@@ -20,6 +21,8 @@ type instrument struct {
 	// When each part was asked for, and for minutes also when it was all of them.
 	aboutAt, minutesAt, allMinutesAt, daysAt time.Time
 	daysFor                                  time.Time // the trading day the daily bars were asked for on
+
+	failing atomic.Bool // whether the last load failed
 }
 
 // known is what is known of an instrument at one time.
@@ -55,7 +58,7 @@ func (s *source) update(ctx context.Context, i *instrument) (known, error) {
 	i.parts.until = nil
 	switch {
 	case errors.Is(err, market.ErrMissing):
-		return i.parts, nil // listed, without a price
+		return i.parts, err // listed, without a price
 	case err != nil && !i.minutesAt.IsZero():
 		until := i.minutesAt.Add(s.refresh.Minutes)
 		i.parts.until = &until
@@ -126,6 +129,9 @@ func (s *source) refreshAbout(ctx context.Context, i *instrument) error {
 	}
 	if err != nil {
 		return err
+	}
+	if a.hours == nil && (i.parts.about == nil || i.parts.about.hours != nil) {
+		s.log.Warn("the hours of an instrument cannot be read", "instrument", string(i.id))
 	}
 	i.parts.about, i.aboutAt = a, s.now()
 	return nil

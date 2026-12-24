@@ -219,6 +219,7 @@ Do not merge these:
 | Pair | Why it stays apart |
 | --- | --- |
 | The types in `web/src/market/model.ts` and in `internal/market`; the topic names there and in `internal/app` | One contract in two languages, owned by the Go side and compared by tests |
+| `internal/source/hub` and `internal/source/udf`: the request with its limits, `symbolPage` | `hub` goes when its service speaks UDF; joining them now would be undone then |
 | `LineChart` and `Chart` | The small line is plain SVG, so the list needs no chart library; the large chart has panes, a crosshair and gestures |
 | The records of `internal/source/hub` and the model | The first follow the hub's answers and change with them |
 | `config.example.yaml` and `examples/demo/config.yaml` | One recommends values for a deployment, the other runs the demo |
@@ -235,7 +236,7 @@ Do not merge these:
     and a change of state. `Warn`: one source failed and the rest works. `Error`:
     the program cannot go on.
   - Fields: `source` (the adapter), `topic`, `address` (where the server listens),
-    `status` (an HTTP status), `err`. Add a name here before using it.
+    `status` (an HTTP status), `instrument` (its id), `err`. Add a name here before using it.
 - **Logging, browser.** No `console` diagnostics; failures show in the page.
 - **Function length.** At most 60 lines, unless the function is one flat table.
 - **Numbers.** What a deployment may want to change is in the configuration, without

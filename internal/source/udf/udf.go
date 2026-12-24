@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/url"
 	"slices"
 	"strings"
@@ -48,6 +49,7 @@ type source struct {
 	page           string
 	instruments    []*instrument
 	now            func() time.Time
+	log            *slog.Logger
 }
 
 // New reads the options. It makes no request.
@@ -71,7 +73,7 @@ func build(setup market.Setup, now func() time.Time) (*source, error) {
 			errs = append(errs, errors.New("token_env must name a variable that holds the token"))
 		}
 	}
-	s := &source{refresh: o.Refresh, daysPerRequest: o.DaysPerRequest, page: o.SymbolPage, now: now}
+	s := &source{refresh: o.Refresh, daysPerRequest: o.DaysPerRequest, page: o.SymbolPage, now: now, log: setup.Log}
 	// A name such as ^AAA is no part of a host name. Tried here, it cannot spoil every
 	// quote later.
 	if s.page != "" && (!strings.Contains(s.page, symbolMark) || !market.IsWebPage(symbolPage(s.page, "^"))) {
@@ -149,10 +151,26 @@ func (s *source) load(ctx context.Context) ([]known, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	if !slices.Contains(errs, nil) {
-		return nil, errs[0]
+	// Without one success it is the service that fails, unless it only knows none.
+	failed := slices.IndexFunc(errs, func(err error) bool { return err != nil && !errors.Is(err, market.ErrMissing) })
+	if failed >= 0 && !slices.Contains(errs, nil) {
+		return nil, errs[failed]
+	}
+	for n, i := range s.instruments {
+		s.note(i, errs[n])
 	}
 	return out, nil
+}
+
+// note records when one instrument begins to fail while others work, and when it
+// works again. Its last value stays, marked as old.
+func (s *source) note(i *instrument, err error) {
+	switch was := i.failing.Swap(err != nil); {
+	case err != nil && !was:
+		s.log.Warn("an instrument cannot be loaded", "instrument", string(i.id), "err", err)
+	case err == nil && was:
+		s.log.Info("an instrument is loaded again", "instrument", string(i.id))
+	}
 }
 
 // Bars asks for the history in pieces, backward from now, until one is empty. Each

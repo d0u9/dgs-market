@@ -5,6 +5,7 @@ import (
 	"encoding/json/v2"
 	"errors"
 	"fmt"
+	"log/slog"
 )
 
 // ErrMissing says that the source does not have the instrument. Any other
@@ -42,4 +43,5 @@ type Setup struct {
 	Options func(into any) error
 	Getenv  func(name string) string // for options that end in _env
 	Dir     string                   // relative paths in the options start here
+	Log     *slog.Logger             // for what an adapter handles itself: an error it returns is not logged
 }
