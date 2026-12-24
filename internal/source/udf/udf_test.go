@@ -522,3 +522,49 @@ func TestOptions(t *testing.T) {
 		t.Errorf("without a token: %v", err)
 	}
 }
+
+// A day that has 5-minute bars and no daily one is a gap: nothing is measured over it.
+func TestGap(t *testing.T) {
+	s := &service{}
+	s.bars = func(resolution string, from, to int64) (out [][]any) {
+		for _, row := range usual(resolution, from, to) {
+			if resolution != "D" || row[0] != unix("2026-01-02T00:00:00Z") {
+				out = append(out, row)
+			}
+		}
+		return out
+	}
+	src, _ := start(t, s)
+	q := quote(t, src)
+	expect(t, "price", q.Price, new(10.9))
+	if q.PreviousClose != nil || q.High52w != nil || q.Low52w != nil {
+		t.Errorf("measured over a gap: %v, %v, %v", q.PreviousClose, q.High52w, q.Low52w)
+	}
+	l, err := src.Lines(t.Context())
+	if err != nil || l.Items()[0].Day.Base != nil {
+		t.Errorf("a line with a base: %+v, %v", l, err)
+	}
+}
+
+func TestPairAndLink(t *testing.T) {
+	for name, want := range map[string]*market.Pair{
+		"USDAUD": {Base: "USD", Quote: "AUD"}, "USD/AUD": {Base: "USD", Quote: "AUD"}, "USDAUD=X": {Base: "USD", Quote: "AUD"},
+		"GOLD": nil, "USDAUDX": nil,
+	} {
+		expect(t, name, (&about{symbol: name, category: market.Currency}).pair(), want)
+	}
+	if got := (&about{symbol: "GOOGLE", category: market.Stock}).pair(); got != nil {
+		t.Errorf("a stock is the pair %v", got)
+	}
+	src, _ := start(t, &service{})
+	src.page = "https://quotes.example.test/{symbol}"
+	expect(t, "link", quote(t, src).Link, new("https://quotes.example.test/AAA"))
+	expect(t, "a name with signs", symbolPage(src.page, "^A/B"), "https://quotes.example.test/%5EA%2FB")
+	o := good("https://data.example.test")
+	for _, page := range []string{"http://quotes.example.test/{symbol}", "https://quotes.example.test/", "https://" + symbolMark + ".example.test/"} {
+		o.SymbolPage = page
+		if _, err := New(with(o, "token")); err == nil {
+			t.Errorf("%s: accepted", page)
+		}
+	}
+}

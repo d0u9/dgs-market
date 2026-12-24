@@ -30,6 +30,7 @@ type known struct {
 	minutes []bar  // of five minutes each, for a week and a little
 	days    []bar  // for a year and a little
 	until   *time.Time
+	page    string // the option symbol_page
 }
 
 const (
@@ -49,7 +50,7 @@ func (s *source) update(ctx context.Context, i *instrument) (known, error) {
 	case <-ctx.Done():
 		return known{}, ctx.Err()
 	}
-	i.parts.id, i.parts.symbol = i.id, i.symbol
+	i.parts.id, i.parts.symbol, i.parts.page = i.id, i.symbol, s.page
 	err := s.refreshParts(ctx, i)
 	i.parts.until = nil
 	switch {
@@ -121,7 +122,7 @@ func (s *source) refreshAbout(ctx context.Context, i *instrument) error {
 	}
 	a, err := s.client.symbol(ctx, i.symbol)
 	if errors.Is(err, market.ErrMissing) {
-		i.parts = known{id: i.id, symbol: i.symbol}
+		i.parts = known{id: i.id, symbol: i.symbol, page: s.page}
 	}
 	if err != nil {
 		return err

@@ -9,6 +9,7 @@ const quote = (over: Partial<Quote>) =>
     session: null,
     as_of: "2030-01-04T01:00:00Z", // still the 3rd in New York
     price: 5,
+    previous_close: 4,
     day_open: 4,
     day_high: 6,
     day_low: 3,
@@ -30,6 +31,8 @@ test("nothing is added for a day already there or without a price", () => {
   const before = [bar("2030-01-02")];
   expect(withToday(before, quote({ price: null }))).toBe(before);
   expect(withToday(before, quote({ as_of: null }))).toBe(before);
+  // The day before is not sure, so the two are not joined.
+  expect(withToday(before, quote({ previous_close: null }))).toBe(before);
 });
 
 test("a weekend quote belongs to the session before it", () => {
@@ -40,6 +43,14 @@ test("a weekend quote belongs to the session before it", () => {
   expect(withToday(days, rate)).toBe(days);
   const early = quote({ timezone: "Europe/London", as_of: "2030-01-03T22:00:00Z", session });
   expect(withToday([bar("2030-01-02")], early).at(-1)?.day).toBe("2030-01-03");
+});
+
+test("a session from the evening before belongs to the day it ends on", () => {
+  const session = { start: "2030-01-03T23:00:00Z", end: "2030-01-04T22:00:00Z" };
+  for (const as_of of ["2030-01-03T23:30:00Z", "2030-01-04T15:00:00Z"])
+    expect(withToday([bar("2030-01-03")], quote({ as_of, session })).at(-1)?.day).toBe(
+      "2030-01-04",
+    );
 });
 
 test("the last bar can change while its session or its week lasts", () => {

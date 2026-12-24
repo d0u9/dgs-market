@@ -4,6 +4,7 @@ import (
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"errors"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -71,6 +72,17 @@ func (a symbolAnswer) about(asked string) (*about, error) {
 }
 
 const fiveMinutes = "5"
+
+// A rate's code has both currencies, as USDAUD, USD/AUD or USDAUD=X.
+var pairPattern = regexp.MustCompile(`^([A-Z]{3})/?([A-Z]{3})(?:$|[^A-Z])`)
+
+func (a *about) pair() *market.Pair {
+	m := pairPattern.FindStringSubmatch(a.symbol)
+	if a.category != market.Currency || m == nil {
+		return nil
+	}
+	return &market.Pair{Base: m[1], Quote: m[2]}
+}
 
 // category is the model's for a type, which some services write in capitals.
 func category(kind string) market.Category {

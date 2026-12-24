@@ -33,7 +33,7 @@ writes them.
 | --- | --- |
 | `/config` | `/symbols` lists the resolutions too |
 | `/quotes` | Three of the four do not have it |
-| `currency_code` | Two do not send it, and one puts the symbol there. The page shows no currency |
+| `currency_code` | Two do not send it, and one puts the symbol there. The page shows a currency only for a rate, whose two are in its code: `USDAUD`, `USD/AUD` or `USDAUD=X` |
 | Holidays and corrections | Most do not send them, and one gives them another name |
 | `countback` | Most ignore it |
 | `nextTime`, groups, search, marks | Not in all |
@@ -60,8 +60,9 @@ Additions of our own, such as several histories in one request, wait until this 
 - **A break** within a session counts as open. Hours that cannot be read are unknown.
 - **Nothing says how fresh the data is.** The page marks an item as old only when asking
   for it has failed.
-- **A session that starts on the evening before** has the right hours, but the page dates
-  the day in progress by its start, which is then a day early.
+- **A gap measures nothing.** A day that has 5-minute bars and no daily one before the
+  newest day leaves the previous close and the 52 weeks unknown, and the page then does
+  not join the newest day to the history.
 
 ## What services do differently
 
@@ -117,11 +118,21 @@ source:
     requests_at_once: 4
     requests_per_second: 5
     max_response_bytes: 16777216
+    symbol_page: https://quotes.example.test/{symbol} # optional; the page links to it, with the name
     refresh: {symbols: 24h, minutes: 1m, days: 6h}
     symbols: # in the order to show; links contain the id
       - {id: aaa, symbol: AAA}
       - {id: bbb, symbol: BBB}
 ```
+
+## Checking a service
+
+```sh
+go test ./internal/source/udf -run TestContract -v -service https://data.example.test/udf -symbols AAA,BBB
+```
+
+It holds [the contract](udf-contract.md) against a real service, with a few requests for
+each symbol. `-token` gives its token.
 
 ## What is left
 

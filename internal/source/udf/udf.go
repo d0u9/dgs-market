@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net/url"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -24,7 +25,8 @@ type options struct {
 	RequestsPerSecond int            `yaml:"requests_per_second"`
 	MaxResponseBytes  int64          `yaml:"max_response_bytes"`
 	Refresh           refresh        `yaml:"refresh"`
-	Symbols           []symbolOption `yaml:"symbols"` // in the order to show
+	SymbolPage        string         `yaml:"symbol_page"` // optional; {symbol} stands for the name of the symbol
+	Symbols           []symbolOption `yaml:"symbols"`     // in the order to show
 }
 
 // refresh is how old each part of the data may be before it is asked for again.
@@ -43,6 +45,7 @@ type source struct {
 	client         *client
 	refresh        refresh
 	daysPerRequest int
+	page           string
 	instruments    []*instrument
 	now            func() time.Time
 }
@@ -68,7 +71,12 @@ func build(setup market.Setup, now func() time.Time) (*source, error) {
 			errs = append(errs, errors.New("token_env must name a variable that holds the token"))
 		}
 	}
-	s := &source{refresh: o.Refresh, daysPerRequest: o.DaysPerRequest, now: now}
+	s := &source{refresh: o.Refresh, daysPerRequest: o.DaysPerRequest, page: o.SymbolPage, now: now}
+	// A name such as ^AAA is no part of a host name. Tried here, it cannot spoil every
+	// quote later.
+	if s.page != "" && (!strings.Contains(s.page, symbolMark) || !market.IsWebPage(symbolPage(s.page, "^"))) {
+		errs = append(errs, errors.New("symbol_page must be an https address with "+symbolMark+" after the host"))
+	}
 	if len(o.Symbols) == 0 {
 		errs = append(errs, errors.New("symbols must list at least one"))
 	}
@@ -89,6 +97,12 @@ func build(setup market.Setup, now func() time.Time) (*source, error) {
 	}
 	s.client = newClient(base, token, o)
 	return s, nil
+}
+
+const symbolMark = "{symbol}"
+
+func symbolPage(page, name string) string {
+	return strings.ReplaceAll(page, symbolMark, url.PathEscape(name))
 }
 
 func (s *source) find(id market.ID) *instrument {

@@ -59,6 +59,11 @@ func (k known) newest(now time.Time) *day {
 	if d == nil {
 		return nil
 	}
+	// A day with 5-minute bars and no daily one is a gap: what the days before it say
+	// is then no longer about the day before, nor about a whole year.
+	if k.gapBefore(d.date) {
+		return d
+	}
 	d.top, d.base = d.high, d.low
 	for _, b := range k.days {
 		on := a.dayOfDaily(b)
@@ -70,6 +75,21 @@ func (k known) newest(now time.Time) *day {
 		}
 	}
 	return d
+}
+
+// gapBefore reports whether there was a trading day before this one that is later
+// than the last daily bar before it.
+func (k known) gapBefore(date time.Time) bool {
+	var last time.Time
+	for _, b := range k.days {
+		if on := k.about.dayOfDaily(b); on.Before(date) {
+			last = on
+		}
+	}
+	return slices.ContainsFunc(k.minutes, func(b bar) bool {
+		on := k.about.hours.dayOf(b.at, k.about.zone)
+		return on.After(last) && on.Before(date)
+	})
 }
 
 func (d *day) fromMinutes() {
@@ -90,6 +110,12 @@ func (k known) quote(now time.Time) market.Quote {
 		return out
 	}
 	out.Name, out.Symbol, out.Category, out.Timezone = a.name, a.symbol, a.category, a.zone.String()
+	if out.Pair = a.pair(); out.Pair != nil {
+		out.Currency = &out.Pair.Quote
+	}
+	if k.page != "" {
+		out.Link = new(symbolPage(k.page, a.symbol))
+	}
 	if d == nil {
 		return out
 	}

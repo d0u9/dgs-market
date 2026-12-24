@@ -64,8 +64,10 @@ Things that are easy to get wrong:
   close: otherwise the line is still yesterday's, and today's price would be
   drawn at its end.
 - **The day in progress is not in the bars.** The page makes it from the quote.
-  Its date, in the exchange's zone, is that of the earlier of the session's start
-  and the price's time, and it is left out when the bars already have that date.
+  Its date, in the exchange's zone, is that of the middle of its session, since some
+  start on the evening before, or of the price when that is from before it. It is left
+  out when the bars already have that date, and when the previous close is unknown:
+  then a day may be missing between the two.
 
 ### Freshness
 
