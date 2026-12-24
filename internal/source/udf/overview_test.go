@@ -172,3 +172,23 @@ func TestOverviewAfterTheSession(t *testing.T) {
 		t.Errorf("as of %v", q.AsOf)
 	}
 }
+
+// The service answers, and says itself that its prices are no longer new.
+func TestOverviewGoneOld(t *testing.T) {
+	entries := strings.Replace(aaaEntry, `"trading_day"`, `"fetched_at":1767623000,"fresh_until":1767624000,"trading_day"`, 1)
+	src, _, now := extended(t, &entries, nil)
+	until := at("2026-01-05T14:40:00Z")
+	if q, l := quote(t, src), line(t, src); q.FreshUntil == nil || !q.FreshUntil.Equal(until) || l.FreshUntil == nil || !l.FreshUntil.Equal(until) || q.Price == nil {
+		t.Errorf("until %v and %v", q.FreshUntil, l.FreshUntil)
+	}
+	// It collects again.
+	*now, entries = now.Add(time.Minute), strings.Replace(entries, "1767624000", "1767629000", 1)
+	if q := quote(t, src); !same(q.FreshUntil, "2026-01-05T16:03:20Z") {
+		t.Errorf("until %v", q.FreshUntil)
+	}
+	// It does not say, as of an instrument that was never fetched.
+	*now, entries = now.Add(time.Minute), strings.Replace(entries, "1767629000", "null", 1)
+	if q := quote(t, src); q.FreshUntil != nil {
+		t.Errorf("until %v", q.FreshUntil)
+	}
+}

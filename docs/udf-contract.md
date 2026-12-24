@@ -33,9 +33,8 @@ These rules keep the two apart:
    works with the service, without knowing that there is an extension.
 2. **The extension never changes the standard layer.** It adds requests. It adds no field
    or parameter to a standard request, and gives none another meaning.
-3. **The extension is a shortcut, not another truth.** All that it says can be worked out
-   from the standard layer, and is the same. What only the extension could say does not
-   belong in it.
+3. **The extension has what UDF requires, and further data as it is needed.** Where both
+   layers say something, they say the same.
 4. **It is written the way UDF is**, with UDF's names where UDF has one.
 5. **It is said, not guessed.** The reader's configuration says whether a service has the
    extension. When it has, a failure of the extension is a failure, and the reader does not
@@ -96,7 +95,8 @@ All that a list shows of many symbols, in one answer. It has the form of UDF's `
     "open_price": 12.2, "high_price": 12.6, "low_price": 12.1, "volume": 5000,
     "price_52_week_high": 15.0, "price_52_week_low": 9.5,
     "day": {"t": [1767623400, 1767623700], "c": [12.4, 12.5]},
-    "week": {"t": [1767384000, 1767621600], "c": [12.1, 12.5]}
+    "week": {"t": [1767384000, 1767621600], "c": [12.1, 12.5]},
+    "fetched_at": 1767623940, "fresh_until": 1767624600
   }},
   {"n": "BBB", "s": "error", "errmsg": "unknown_symbol"}
 ]}
@@ -115,6 +115,11 @@ asked for. An entry with `s` `error` is about that symbol only.
 | `price_52_week_high`, `price_52_week_low` | Optional | Of 52 weeks, that day included |
 | `day` | Optional | The 5-minute bars of that day, as `t` and `c` |
 | `week` | Optional | At least the last seven days, as `t` and `c`: when each hour begins, and its last price |
+| `fetched_at` | Optional | When the price was last fetched where it is from, changed or not; null when it never was |
+| `fresh_until` | Optional | After this the price counts as old, since it should have been fetched again. It moves on while the market is closed too |
+
+`lp_time` cannot tell that a service has stopped collecting: it is old whenever a market is
+closed. `fetched_at` and `fresh_until` can, and are there also when the price is held back.
 
 As in `/history`, the last bar and the last hour may be in progress. An entry with the
 `errmsg` `unknown_symbol` is of a symbol the service does not know.

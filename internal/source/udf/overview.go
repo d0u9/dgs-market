@@ -44,6 +44,7 @@ type overviewData struct {
 	Low52w        *float64     `json:"price_52_week_low"`
 	Day           overviewBars `json:"day"`
 	Week          overviewBars `json:"week"`
+	FreshUntil    *int64       `json:"fresh_until"`
 }
 
 type overviewBars struct {
@@ -107,6 +108,9 @@ func (v overviewData) known(symbol string) (known, error) {
 		return known{}, err
 	}
 	out := known{about: a, minutes: hours}
+	if v.FreshUntil != nil {
+		out.fresh = new(time.Unix(*v.FreshUntil, 0).UTC())
+	}
 	if v.TradingDay == nil {
 		return out, nil
 	}

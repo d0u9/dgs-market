@@ -71,8 +71,9 @@ code that shows prices worked out from bars.
   no calendar: without a bar, today has no session, and the page shows the last one. A
   market therefore shows as open only once its first bar is there.
 - **A break** within a session counts as open. Hours that cannot be read are unknown.
-- **Nothing says how fresh the data is.** The page marks an item as old only when asking
-  for it has failed.
+- **How fresh the data is** only `/overview` says, with `fresh_until`: after it the page
+  marks the item as old, though the service still answers. Standard UDF does not say it; an
+  item is then old only when asking for it has failed.
 - **A gap measures nothing.** A day that has 5-minute bars and no daily one before the
   newest day leaves the previous close and the 52 weeks unknown, and the page then does
   not join the newest day to the history.

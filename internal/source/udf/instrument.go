@@ -29,12 +29,13 @@ type instrument struct {
 type known struct {
 	id      market.ID
 	symbol  string
-	about   *about // nil when the service does not know it, or has not said yet
-	minutes []bar  // of five minutes each, for a week and a little
-	days    []bar  // for a year and a little
-	today   *day   // of an overview, which has worked it out; minutes are then by the hour
-	until   *time.Time
-	page    string // the option symbol_page
+	about   *about     // nil when the service does not know it, or has not said yet
+	minutes []bar      // of five minutes each, for a week and a little
+	days    []bar      // for a year and a little
+	today   *day       // of an overview, which has worked it out; minutes are then by the hour
+	fresh   *time.Time // until when the service calls its prices new; nil when it does not say
+	until   *time.Time // the same as we tell it: earlier when we cannot ask
+	page    string     // the option symbol_page
 }
 
 const (
@@ -60,13 +61,14 @@ func (s *source) update(ctx context.Context, i *instrument) (known, error) {
 // updated gives what is known after a try that ended in err. The caller holds busy.
 func (s *source) updated(i *instrument, err error) (known, error) {
 	i.parts.id, i.parts.symbol, i.parts.page = i.id, i.symbol, s.page
-	i.parts.until = nil
+	i.parts.until = i.parts.fresh
 	switch {
 	case errors.Is(err, market.ErrMissing):
 		return i.parts, err // listed, without a price
 	case err != nil && !i.minutesAt.IsZero():
-		until := i.minutesAt.Add(s.refresh.Minutes)
-		i.parts.until = &until
+		if until := i.minutesAt.Add(s.refresh.Minutes); i.parts.until == nil || until.Before(*i.parts.until) {
+			i.parts.until = &until
+		}
 	}
 	return i.parts, err
 }
