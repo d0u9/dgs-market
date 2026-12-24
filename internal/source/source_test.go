@@ -51,7 +51,7 @@ func TestAdapters(t *testing.T) {
 		}
 		t.Run(kind+"/unknown values are nil", func(t *testing.T) { checkUnknown(t, build(t, healthy)) })
 		t.Run(kind+"/missing instrument", func(t *testing.T) {
-			if _, err := build(t, healthy).Bars(t.Context(), "bbb"); !errors.Is(err, market.ErrMissing) {
+			if _, err := build(t, healthy).Bars(t.Context(), "bbb", nil); !errors.Is(err, market.ErrMissing) {
 				t.Errorf("got %v, want ErrMissing", err)
 			}
 		})
@@ -86,7 +86,7 @@ func checkUnknown(t *testing.T, src market.Source) {
 	if got := lines.Items(); len(got) != 1 || got[0].ID != "aaa" || got[0].Day.Base != nil || len(got[0].Day.Points)+len(got[0].Week) != 0 {
 		t.Errorf("got %+v", got)
 	}
-	bars, err := src.Bars(t.Context(), "aaa")
+	bars, err := src.Bars(t.Context(), "aaa", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -98,7 +98,7 @@ func checkUnknown(t *testing.T, src market.Source) {
 func checkFails(ctx context.Context, t *testing.T, src market.Source) {
 	_, quotes := src.Quotes(ctx)
 	_, lines := src.Lines(ctx)
-	_, bars := src.Bars(ctx, "aaa")
+	_, bars := src.Bars(ctx, "aaa", nil)
 	for _, err := range []error{quotes, lines, bars} {
 		if err == nil || errors.Is(err, market.ErrMissing) {
 			t.Errorf("got %v, want a failure", err)

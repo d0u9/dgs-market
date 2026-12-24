@@ -37,6 +37,8 @@ type origin struct {
 	err     error
 	changes []time.Time // the content counts one up at each of these
 	delay   time.Duration
+	part    int           // told early,
+	rest    time.Duration // this long before the whole; 0 for not at all
 	calls   int
 	running int
 	most    int
@@ -53,7 +55,7 @@ func (o *origin) count() (calls int) {
 	return calls
 }
 
-func (o *origin) load(ctx context.Context, key string) (Content, error) {
+func (o *origin) load(ctx context.Context, key string, early func(Content)) (Content, error) {
 	o.set(func() { o.calls++; o.running++; o.most = max(o.most, o.running) })
 	defer o.set(func() { o.running-- })
 	var delay time.Duration
@@ -68,6 +70,13 @@ func (o *origin) load(ctx context.Context, key string) (Content, error) {
 	if key == "nope" {
 		return nil, ErrMissing
 	}
+	var rest time.Duration
+	o.set(func() {
+		if rest = o.rest; rest > 0 {
+			early(counter{from: o.part})
+		}
+	})
+	time.Sleep(rest)
 	o.mu.Lock()
 	defer o.mu.Unlock()
 	return counter{o.data, o.changes}, o.err
@@ -338,5 +347,39 @@ func TestClose(t *testing.T) {
 		if _, err := f.Follow(nil); !errors.Is(err, ErrClosed) {
 			t.Errorf("got %v", err)
 		}
+	})
+}
+
+func TestSomethingFirst(t *testing.T) {
+	o := &origin{data: 2, part: 1, rest: time.Second}
+	in(t, o, nil, func(t *testing.T, f *Feed) {
+		w := follow(t, f, "x")
+		expect(t, w, one, None)
+		after(time.Second)
+		expect(t, w, two, None)
+		expectCalls(t, o, 1)
+		// A value is not replaced by a part of the next one.
+		after(refresh + time.Second)
+		expectCalls(t, o, 2)
+		if got := w.Take(); len(got) != 0 {
+			t.Errorf("a refresh told %v", got)
+		}
+	})
+}
+
+// The rest fails: the part stays, and it is tried again as after any failure.
+func TestRestFails(t *testing.T) {
+	o := &origin{data: 2, part: 1, rest: time.Second, err: errors.New("down")}
+	in(t, o, nil, func(t *testing.T, f *Feed) {
+		w := follow(t, f, "x")
+		expect(t, w, one, None)
+		after(time.Second)
+		if len(w.Take()) != 0 {
+			t.Error("a single failure was told")
+		}
+		o.set(func() { o.err = nil })
+		after(testOptions.RetryMin + time.Second)
+		expect(t, w, two, None)
+		expectCalls(t, o, 2)
 	})
 }

@@ -146,7 +146,7 @@ func TestBars(t *testing.T) {
 		"whole":              {"", "", []market.Bar{first, second}},
 		"after the last gap": {from, `"from": "2025-12-31", "to": "2026-01-01"}, {"from": "2026-01-02",`, []market.Bar{second}},
 	} {
-		b, err := samples(t, func(_, body string) string { return strings.Replace(body, c.old, c.new, 1) }).Bars(t.Context(), "aaa")
+		b, err := samples(t, func(_, body string) string { return strings.Replace(body, c.old, c.new, 1) }).Bars(t.Context(), "aaa", nil)
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
@@ -160,7 +160,7 @@ func TestBars(t *testing.T) {
 func TestRefusedAnswers(t *testing.T) {
 	quotes := func(s market.Source) error { _, err := s.Quotes(t.Context()); return err }
 	lines := func(s market.Source) error { _, err := s.Lines(t.Context()); return err }
-	bars := func(s market.Source) error { _, err := s.Bars(t.Context(), "aaa"); return err }
+	bars := func(s market.Source) error { _, err := s.Bars(t.Context(), "aaa", nil); return err }
 	for name, c := range map[string]struct {
 		ask       func(market.Source) error
 		channel   string
@@ -211,7 +211,7 @@ func TestStatus(t *testing.T) {
 			w.WriteHeader(c.status)
 			_, _ = w.Write([]byte(c.body))
 		}))
-		_, err := build(t, srv.URL, 100).Bars(t.Context(), "aaa")
+		_, err := build(t, srv.URL, 100).Bars(t.Context(), "aaa", nil)
 		if err == nil || (err == market.ErrMissing) != c.missing {
 			t.Errorf("%s: got %v", name, err)
 		}

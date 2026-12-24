@@ -111,7 +111,9 @@ One interface, in `internal/market`:
 type Source interface {
 	Quotes(ctx context.Context) (Quotes, error)
 	Lines(ctx context.Context) (Lines, error)
-	Bars(ctx context.Context, id ID) (Bars, error)
+	// Bars gives the whole history. early, unless nil, is told once of its newest days,
+	// when they are there before it is known whether that is all.
+	Bars(ctx context.Context, id ID, early func(Bars)) (Bars, error)
 }
 ```
 
@@ -235,6 +237,10 @@ did, 10% of the time.
 
 - **Loaded on demand.** The first follower loads a topic; later ones share the
   same load and value. While followed, it refreshes at its interval.
+- **Something first.** A load may give a part before it is complete, such as the newest
+  days of a long history. A topic without a value shows it at once; one that has a value
+  keeps that until the load is complete, so nothing shrinks. When the rest fails, the
+  part stays and the load is tried again like a failed refresh.
 - **Kept briefly.** The page closes its stream and states again whenever it
   follows something else, so an unfollowed topic stays for a configured time.
   After that it is dropped.

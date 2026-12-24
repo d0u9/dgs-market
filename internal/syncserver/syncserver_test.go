@@ -68,7 +68,7 @@ var testOptions = Options{
 
 func serve(t *testing.T, opts Options) *harness {
 	h := &harness{data: 1}
-	f := feed.New(map[string]feed.Kind{"x": {Refresh: time.Millisecond, Load: func(context.Context, string) (feed.Content, error) {
+	f := feed.New(map[string]feed.Kind{"x": {Refresh: time.Millisecond, Load: func(context.Context, string, func(feed.Content)) (feed.Content, error) {
 		h.mu.Lock()
 		defer h.mu.Unlock()
 		return fixed{h.data}, h.err

@@ -19,12 +19,12 @@ func topicKinds(src market.Source, refresh map[string]time.Duration) (map[string
 	kinds := map[string]feed.Kind{
 		"quotes": {Load: whole(src.Quotes)},
 		"lines":  {Load: whole(src.Lines)},
-		"bars": {Load: func(ctx context.Context, key string) (feed.Content, error) {
+		"bars": {Load: func(ctx context.Context, key string, early func(feed.Content)) (feed.Content, error) {
 			id, err := market.ParseID(key)
 			if err != nil {
 				return nil, feed.ErrMissing
 			}
-			return content(src.Bars(ctx, id))
+			return content(src.Bars(ctx, id, func(b market.Bars) { early(b) }))
 		}},
 	}
 	names := slices.Sorted(maps.Keys(kinds))
@@ -39,8 +39,8 @@ func topicKinds(src market.Source, refresh map[string]time.Duration) (map[string
 }
 
 // whole loads a topic that has no key.
-func whole[T feed.Content](load func(context.Context) (T, error)) func(context.Context, string) (feed.Content, error) {
-	return func(ctx context.Context, key string) (feed.Content, error) {
+func whole[T feed.Content](load func(context.Context) (T, error)) feed.Load {
+	return func(ctx context.Context, key string, _ func(feed.Content)) (feed.Content, error) {
 		if key != "" {
 			return nil, feed.ErrMissing
 		}

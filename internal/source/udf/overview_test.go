@@ -59,7 +59,7 @@ func TestOverviewIsTheSame(t *testing.T) {
 	expect(t, "quote", quote(t, src), quote(t, plain))
 	expect(t, "line", line(t, src), line(t, plain))
 	expect(t, "one request for all", s.take(), []string{"overview"})
-	if _, err := src.Bars(t.Context(), "aaa"); err != nil {
+	if _, err := src.Bars(t.Context(), "aaa", nil); err != nil {
 		t.Fatal(err)
 	}
 	if asked := s.take(); strings.Contains(strings.Join(asked, " "), "symbols") {

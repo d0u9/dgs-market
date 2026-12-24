@@ -43,7 +43,7 @@ func (s source) Lines(ctx context.Context) (market.Lines, error) {
 	return read(ctx, s.files, "lines.json", market.NewLines)
 }
 
-func (s source) Bars(ctx context.Context, id market.ID) (market.Bars, error) {
+func (s source) Bars(ctx context.Context, id market.ID, _ func(market.Bars)) (market.Bars, error) {
 	out, err := read(ctx, s.files, "bars/"+string(id)+".json", func(items []market.Bar) (market.Bars, error) {
 		return market.NewBars(items, nil)
 	})

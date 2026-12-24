@@ -32,8 +32,12 @@ type Content interface {
 // Kind is a family of topics, named "<kind>" or "<kind>/<key>".
 type Kind struct {
 	Refresh time.Duration
-	Load    func(ctx context.Context, key string) (Content, error)
+	Load    Load
 }
+
+// Load gets the content of a topic. It may tell early of a part that can be shown
+// before the whole is there.
+type Load func(ctx context.Context, key string, early func(Content)) (Content, error)
 
 // Options are the limits and times that hold for every topic, and a part of the
 // configuration.
@@ -209,11 +213,24 @@ func (f *Feed) load(ctx context.Context, t *topic) (*reading, error) {
 	}
 	ctx, cancel := context.WithTimeout(ctx, f.opts.LoadTimeout)
 	defer cancel()
-	c, err := t.kind.Load(ctx, t.key)
+	c, err := t.kind.Load(ctx, t.key, func(part Content) { f.early(t, part) })
 	if err != nil {
 		return nil, err
 	}
 	return read(c, time.Now())
+}
+
+// early shows a part when there is nothing yet. What is there is not replaced by less.
+func (f *Feed) early(t *topic, part Content) {
+	r, err := read(part, time.Now())
+	if err != nil {
+		return // the whole will fail in the same way, and that is told
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.topics[t.name] == t && t.state.Value == "" {
+		f.show(t, r)
+	}
 }
 
 // sleep waits until the next load is due and somebody follows t. It reports

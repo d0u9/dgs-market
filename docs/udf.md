@@ -117,7 +117,8 @@ the parts and asks again only for those that are too old:
   When it fails for every instrument, the source has failed.
   When only some fail, it is recorded once for each, and once when it works again.
 - The whole history of one instrument is asked for when its page is opened, and not kept
-  here.
+  here. A service may give less than asked, so it is asked again for what is older until
+  there is nothing. The page does not wait for that: it gets the first answer at once.
 
 Reading the hours of a session and working out the values are functions without requests
 or state.

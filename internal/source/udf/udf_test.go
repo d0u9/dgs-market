@@ -234,7 +234,7 @@ func TestDailyOnly(t *testing.T) {
 func TestBars(t *testing.T) {
 	src, now := start(t, &service{})
 	days := func() (out []string) {
-		b, err := src.Bars(t.Context(), "aaa")
+		b, err := src.Bars(t.Context(), "aaa", nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -246,7 +246,7 @@ func TestBars(t *testing.T) {
 	expect(t, "in the session", days(), []string{"2024-12-02", "2024-12-31", "2025-06-02", "2026-01-02"})
 	*now = at("2026-01-05T21:00:00Z")
 	expect(t, "after it", days(), []string{"2024-12-02", "2024-12-31", "2025-06-02", "2026-01-02", "2026-01-05"})
-	if _, err := src.Bars(t.Context(), "bbb"); err != market.ErrMissing {
+	if _, err := src.Bars(t.Context(), "bbb", nil); err != market.ErrMissing {
 		t.Errorf("another id: %v", err)
 	}
 }
@@ -265,9 +265,14 @@ func TestLongHistory(t *testing.T) {
 	}}
 	src, now := start(t, s)
 	*now = first.AddDate(0, 0, count+1)
-	b, err := src.Bars(t.Context(), "aaa")
+	var part []market.Bar
+	calls := 0
+	b, err := src.Bars(t.Context(), "aaa", func(b market.Bars) { part = b.Days(); calls++ })
 	if err != nil {
 		t.Fatal(err)
+	}
+	if last := b.Days()[count-300:]; calls != 1 || !reflect.DeepEqual(part, last) {
+		t.Errorf("early, %d times: %d days, not the newest 300", calls, len(part))
 	}
 	if got := b.Days(); len(got) != count || got[0].Day != "2010-01-01" {
 		t.Errorf("%d days", len(got))
@@ -445,7 +450,7 @@ func TestUnknownSymbol(t *testing.T) {
 		t.Fatalf("got %+v, %v", q, err)
 	}
 	expect(t, "the unknown one", q.Items()[1], market.Quote{ID: "bbb", Name: "BBB", Symbol: "BBB", Category: market.Other, Timezone: "UTC"})
-	if _, err := src.Bars(t.Context(), "bbb"); err != market.ErrMissing {
+	if _, err := src.Bars(t.Context(), "bbb", nil); err != market.ErrMissing {
 		t.Errorf("its bars: %v", err)
 	}
 }

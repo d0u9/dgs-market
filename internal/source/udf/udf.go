@@ -191,8 +191,9 @@ func (s *source) note(i *instrument, err error) {
 }
 
 // Bars asks for the history in pieces, backward from now, until one is empty. Each
-// piece ends where the last one began, so that a service may give less than asked.
-func (s *source) Bars(ctx context.Context, id market.ID) (market.Bars, error) {
+// piece ends where the last one began, so that a service may give less than asked. The
+// first may well be all, so it is told early.
+func (s *source) Bars(ctx context.Context, id market.ID, early func(market.Bars)) (market.Bars, error) {
 	i := s.find(id)
 	if i == nil {
 		return market.Bars{}, market.ErrMissing
@@ -214,11 +215,23 @@ func (s *source) Bars(ctx context.Context, id market.ID) (market.Bars, error) {
 		}
 		pieces = append(pieces, piece)
 		to = piece[0].at
+		if early != nil && len(pieces) == 1 {
+			part, err := about.finished(piece, now)
+			if err != nil {
+				return market.Bars{}, err
+			}
+			early(part)
+		}
 	}
 	slices.Reverse(pieces)
+	return about.finished(slices.Concat(pieces...), now)
+}
+
+// finished is the days that are over.
+func (a *about) finished(days []bar, now time.Time) (market.Bars, error) {
 	var out []market.Bar
-	for _, b := range slices.Concat(pieces...) {
-		if day := about.dayOfDaily(b); about.over(day, now) {
+	for _, b := range days {
+		if day := a.dayOfDaily(b); a.over(day, now) {
 			out = append(out, market.Bar{
 				Day: day.Format(time.DateOnly), Open: b.open, High: b.high, Low: b.low, Close: b.close, Volume: b.volume,
 			})

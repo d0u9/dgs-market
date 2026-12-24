@@ -19,7 +19,9 @@ var ErrMissing = errors.New("the source does not have this instrument")
 type Source interface {
 	Quotes(ctx context.Context) (Quotes, error)
 	Lines(ctx context.Context) (Lines, error)
-	Bars(ctx context.Context, id ID) (Bars, error)
+	// Bars gives the whole history. early, unless nil, is told once of its newest days,
+	// when they are there before it is known whether that is all.
+	Bars(ctx context.Context, id ID, early func(Bars)) (Bars, error)
 }
 
 // Decode reads the JSON a source sent. The errors of the JSON package quote what
