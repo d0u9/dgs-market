@@ -9,13 +9,11 @@ import (
 	"strings"
 
 	"github.com/d0u9/dgs-market/internal/market"
-	"github.com/d0u9/dgs-market/internal/source/hub"
 	"github.com/d0u9/dgs-market/internal/source/sample"
 	"github.com/d0u9/dgs-market/internal/source/udf"
 )
 
 var adapters = map[string]func(market.Setup) (market.Source, error){
-	"hub":    hub.New,
 	"sample": sample.New,
 	"udf":    udf.New,
 }

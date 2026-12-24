@@ -196,7 +196,8 @@ host loses nothing this program owns.
 - **Only an adapter knows its source.** Its name, format, symbols and limits never
   appear outside `internal/source`; everything else uses the model in
   `internal/market`, which this project owns.
-- The data hub owns its model. Its samples are never edited here.
+- [The UDF contract](docs/udf-contract.md) is all that this program and a service know of
+  each other. It changes only with the owner's permission for that change.
 - `@d0u9/keepsync` owns the connection between page and server and its
   protocol. Pin a commit.
 
@@ -219,9 +220,7 @@ Do not merge these:
 | Pair | Why it stays apart |
 | --- | --- |
 | The types in `web/src/market/model.ts` and in `internal/market`; the topic names there and in `internal/app` | One contract in two languages, owned by the Go side and compared by tests |
-| `internal/source/hub` and `internal/source/udf`: the request with its limits, `symbolPage` | `hub` goes when its service speaks UDF; joining them now would be undone then |
 | `LineChart` and `Chart` | The small line is plain SVG, so the list needs no chart library; the large chart has panes, a crosshair and gestures |
-| The records of `internal/source/hub` and the model | The first follow the hub's answers and change with them |
 | `config.example.yaml` and `examples/demo/config.yaml` | One recommends values for a deployment, the other runs the demo |
 
 ### Conventions

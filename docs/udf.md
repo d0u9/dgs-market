@@ -1,7 +1,6 @@
 # The `udf` source
 
 Status: built, with the extension `/overview`.
-`hub` is still there; see "What is left".
 
 What the two sides promise each other is in [udf-contract.md](udf-contract.md), and does
 not change. This document is about our side.
@@ -152,7 +151,3 @@ go test ./internal/source/udf -run TestContract -v -service https://data.example
 It holds [the contract](udf-contract.md) against a real service, with a few requests for
 each symbol. `-token` gives its token. With `-overview` it also checks that the extension
 says the same as the standard layer.
-
-## What is left
-
-`hub` is removed. `udf` and `sample` are then the only sources.

@@ -21,13 +21,23 @@ page:
 
 # Where the market data comes from: one adapter and its own options.
 source:
-  kind: hub
+  kind: udf
   options:
-    base_url: https://hub.example.test/webhook/hub
-    token_env: HUB_TOKEN # the environment variable that holds the bearer token
+    base_url: https://data.example.test/udf
+    token_env: MARKET_TOKEN # optional: the environment variable that holds the bearer token
+    days_per_request: 3650 # of a long daily history
+    requests_at_once: 4
+    requests_per_second: 20
     max_response_bytes: 16777216
     # Optional: where people can look an instrument up. The page links to it.
     symbol_page: https://quotes.example.test/{symbol}
+    overview: true # optional: whether the service has our extension of UDF
+    # How old each part may be before it is asked for again. With overview only minutes counts
+    # for the list.
+    refresh: {symbols: 24h, minutes: 30s, days: 6h}
+    symbols: # in the order to show; links contain the id
+      - {id: aaa, symbol: AAA}
+      - {id: bbb, symbol: BBB}
 
 # Data is loaded only while a page looks at it.
 feed:

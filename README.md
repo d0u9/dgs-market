@@ -29,16 +29,15 @@ bin/dgs-market -config config.yaml -check
 
 `source` names where the data comes from:
 
-- `hub`: a data hub over HTTP. Its bearer token is read from the environment
-  variable that `token_env` names, never from the file.
 - `udf`: any service that speaks TradingView's UDF protocol. [docs/udf.md](docs/udf.md)
-  has what is used of it and the options.
+  has what is used of it and the options. Its bearer token, if it needs one, is read from
+  the environment variable that `token_env` names, never from the file.
 - `sample`: files such as those in [examples/demo](examples/demo).
 
 ## Deployment
 
 ```sh
-docker run --pull always --read-only -p 127.0.0.1:8080:8080 -e HUB_TOKEN \
+docker run --pull always --read-only -p 127.0.0.1:8080:8080 -e MARKET_TOKEN \
   -v "$PWD/config.yaml:/etc/dgs-market/config.yaml:ro" ghcr.io/d0u9/dgs-market:1
 ```
 

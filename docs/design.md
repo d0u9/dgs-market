@@ -134,71 +134,24 @@ the adapter parses its own `options`, which reach it unread:
 
 ```yaml
 source:
-  kind: hub
+  kind: udf
   options:
-    base_url: https://hub.example.test/webhook/hub
-    token_env: HUB_TOKEN
-    max_response_bytes: 16777216
-    symbol_page: https://quotes.example.test/{symbol}
+    base_url: https://data.example.test/udf
+    token_env: MARKET_TOKEN
+    symbols:
+      - {id: aaa, symbol: AAA}
+    # and the rest of config.example.yaml
 ```
 
 A credential is an environment variable that an option ending in `_env` names.
 
-### First adapters
+### Adapters
 
-- **`hub`** reads the data hub described below.
 - **`udf`** reads any service that speaks TradingView's UDF protocol: [udf.md](udf.md).
   A service always has standard UDF, for any client, and may have a richer layer of our
   own on top: [udf-contract.md](udf-contract.md#two-layers).
 - **`sample`** reads invented data from files. It serves the demo and the tests,
   and shows that the interface fits more than one source.
-
-### The `hub` adapter
-
-The hub collects market data from a provider, keeps it and answers over HTTP. All
-its answers have one envelope; what an item holds is declared by the hub. The
-hub's own invented samples are the adapter's tests.
-
-| Method | Request | Why this one |
-| --- | --- | --- |
-| `Quotes` | `GET quote` | The published answer: one stored row, cheap to ask often |
-| `Lines` | `GET trading-day` and `GET price-1h` | The same, joined by id |
-| `Bars` | `GET query?channel=price-1d&in=all&subject=<id>` | `GET price-1d` has only the last month, of every instrument |
-
-One bearer token, with grants for `quote`, `trading-day`, `price-1h`, `price-1d`
-and `query`.
-
-| Model | From the hub |
-| --- | --- |
-| `name`, `symbol`, `category`, `timezone` | `objects.instrument.<id>`. A category this project does not know becomes `other` |
-| `pair` | `base` and `quote` of that object |
-| `currency` | `units.price`, if it is three capital letters. `XXX`, the code for no currency, becomes null |
-| price, day, 52 weeks | The fields of the same name. Absent and null both become null |
-| `link` | The option `symbol_page` with the object's `symbol` in it. Without the option, null |
-| `as_of`, session | `priced_at`; `session_start` and `session_end` |
-| The day's line and its base | `prices` and `previous_close` of `trading-day` |
-| The week's line | `points` of `price-1h` |
-| `fresh_until` | The item's own. Of the two lines, the earlier |
-| Bars | `points` of `price-1d`, from the start of the last range in `covers` |
-
-- **A gap ends the history.** `covers` says where nothing is missing. With a hole
-  in it, only what follows the last hole is used: sparse days would pass for a
-  week.
-- **Not loaded yet.** An item whose `fetched_at` is null becomes a quote without a
-  price. For bars it is a failure, so that it is asked for again soon.
-- **Status codes.** The query answers 400 for an unknown instrument, with a text
-  that starts with `subject:`; that alone is `ErrMissing`. Any other status than
-  200 is a failure: 401 and 403 are a wrong token or grant, 413 an answer over the
-  hub's own limit, 503 a hub that has published nothing yet.
-- **Lines need both answers.** If one of the two fails, the load fails and the
-  last lines stay.
-- **No schema library.** Typed decoding and the model's constructors check every
-  field that is used. The hub may add fields, so
-  unknown ones are ignored.
-
-Known limits, all of the source: after a split, days older than a month keep the
-old prices until the next UTC day; an exchange rate has no opening price, so no
-candles.
 
 ### Changing the source
 
@@ -230,7 +183,7 @@ many times larger, so they are apart: together, every new price would send every
 line again.
 
 An interval must be shorter than the freshness a source leaves when it is asked,
-or good data looks stale. A simulation with the hub's own scheduling and
+or good data looks stale. A simulation with a service's own scheduling and
 publishing code, over open and closed markets and with a third of its fetches
 failing, showed no false `stale` at these intervals; asking for bars once an hour
 did, 10% of the time.
@@ -377,11 +330,7 @@ each platform with the demo, and publishes it to `ghcr.io/d0u9/dgs-market`:
 
 ## Open
 
-- **Display order.** The page shows instruments in the order the source gives. The
-  hub sends its configured order, but its rules say that order means nothing. The
-  hub should promise it; the list has one author there, and a second list here
-  would have to follow it.
 - **Compressed streams.** Not tried: whether every browser shows a compressed stream
   without delay.
 - Sources that push. The interface is pull only, so a price is late by up to one
-  interval; the hub itself asks for prices once a minute. Push would extend `Source` and the feed, not the page.
+  interval; the service itself may ask for prices only once a minute. Push would extend `Source` and the feed, not the page.

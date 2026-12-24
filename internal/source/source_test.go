@@ -32,7 +32,6 @@ const secret = "hunter2"
 
 // harnesses has one entry for each adapter.
 var harnesses = map[string]func(*testing.T, upstream) market.Setup{
-	"hub":    hubUpstream,
 	"sample": sampleUpstream,
 	"udf":    udfUpstream,
 }
@@ -115,35 +114,6 @@ const (
 	unknownBar = `"open":null,"high":null,"low":null,"close":null,"volume":null`
 )
 
-func hubUpstream(t *testing.T, u upstream) market.Setup {
-	answer := func(channel, item string) string {
-		return `{"channel":"` + channel + `","fetched_at":"2026-01-05T15:07:00.000Z","objects":{"instrument":{"aaa":` +
-			`{"name":"AAA Index","timezone":"America/New_York","symbol":"AAA","category":"index"}}},"items":[` + item + `]}`
-	}
-	const nothing = `{"subject":"aaa","fetched_at":null}`
-	answers := map[string]string{
-		"/quote":       answer("quote", nothing),
-		"/trading-day": answer("trading-day", nothing),
-		"/price-1h":    answer("price-1h", nothing),
-		"/query": `{"price-1d":` + answer("price-1d", `{"subject":"aaa","fetched_at":"2026-01-05T22:00:00.000Z","fresh_until":null,`+
-			`"covers":[{"from":"2026-01-05","to":"2026-01-06"}],"points":[{"time":"2026-01-05"}]}`) + `}`,
-	}
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		switch {
-		case u == failing:
-			http.Error(w, secret, http.StatusBadGateway)
-		case u == malformed:
-			_, _ = w.Write([]byte(strings.ReplaceAll(answers[r.URL.Path], `"subject":"aaa"`, `"subject":["`+secret+`"]`)))
-		case r.URL.Path == "/query" && r.FormValue("subject") != "aaa":
-			http.Error(w, `{"error":"subject: ids of objects"}`, http.StatusBadRequest)
-		default:
-			_, _ = w.Write([]byte(answers[r.URL.Path]))
-		}
-	}))
-	t.Cleanup(srv.Close)
-	return setup(map[string]any{"BaseURL": srv.URL, "TokenEnv": "T", "MaxResponseBytes": int64(1 << 20)}, "")
-}
-
 func udfUpstream(t *testing.T, u upstream) market.Setup {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		answer := `{"s":"no_data"}`
@@ -214,7 +184,7 @@ func setup(values map[string]any, dir string) market.Setup {
 }
 
 func TestUnknownKind(t *testing.T) {
-	if _, err := New("nope", market.Setup{}); err == nil || !strings.Contains(err.Error(), "hub, sample") {
+	if _, err := New("nope", market.Setup{}); err == nil || !strings.Contains(err.Error(), "sample, udf") {
 		t.Errorf("got %v", err)
 	}
 }

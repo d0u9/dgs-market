@@ -70,7 +70,7 @@ jobs:
           tags: dgs-market:test
       - name: Check the example configuration
         run: >
-          docker run --rm --read-only -e HUB_TOKEN=invented
+          docker run --rm --read-only -e MARKET_TOKEN=invented
           -v "$PWD/config.example.yaml:/etc/dgs-market/config.yaml:ro"
           dgs-market:test -config /etc/dgs-market/config.yaml -check
       - name: Serve the demo
