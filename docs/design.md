@@ -146,6 +146,8 @@ A credential is an environment variable that an option ending in `_env` names.
 
 - **`hub`** reads the data hub described below.
 - **`udf`** reads any service that speaks TradingView's UDF protocol: [udf.md](udf.md).
+  A service always has standard UDF, for any client, and may have a richer layer of our
+  own on top: [udf-contract.md](udf-contract.md#two-layers).
 - **`sample`** reads invented data from files. It serves the demo and the tests,
   and shows that the interface fits more than one source.
 

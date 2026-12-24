@@ -1,6 +1,7 @@
 # The `udf` source
 
-Status: built. `hub` is still there; see "What is left".
+Status: the standard layer is built. The extension, `/overview`, is agreed and not built.
+`hub` is still there; see "What is left".
 
 What the two sides promise each other is in [udf-contract.md](udf-contract.md), and does
 not change. This document is about our side.
@@ -39,7 +40,19 @@ writes them.
 | `nextTime`, groups, search, marks | Not in all |
 | Parameters and fields of one service only | Not UDF |
 
-Additions of our own, such as several histories in one request, wait until this works.
+This is the standard layer. Of the extension layer it will use `/overview`; the two are
+kept apart by the rules in [the contract](udf-contract.md#two-layers).
+
+## Two pages, two layers
+
+| Page | Needs | Asks |
+| --- | --- | --- |
+| The list | A little of every instrument | `/overview`, one request for all |
+| One instrument | All days of one | `/history` |
+
+Without `/overview` the list takes three requests for each instrument, 51 for 17. That
+works with any UDF service, and is slow where each request costs the service much. The
+configuration will say whether a service has `/overview`.
 
 ## What is worked out from bars
 
@@ -137,6 +150,6 @@ each symbol. `-token` gives its token.
 
 ## What is left
 
-1. The service behind `hub` answers in UDF, in its own repository. Every price and bar is
-   compared with what `hub` gives.
+1. `/overview`: in the service, then here. `TestContract` compares it with what the
+   standard layer says.
 2. `hub` is removed. `udf` and `sample` are then the only sources.
