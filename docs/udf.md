@@ -2,6 +2,9 @@
 
 Status: built. `hub` is still there; see "What is left".
 
+What the two sides promise each other is in [udf-contract.md](udf-contract.md), and does
+not change. This document is about our side.
+
 dgs-market reads market data over HTTP in TradingView's
 [UDF protocol](https://www.tradingview.com/charting-library-docs/latest/connecting_data/UDF).
 Of the protocol it uses **only what every service has**. That was found by comparing
