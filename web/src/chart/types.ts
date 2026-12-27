@@ -53,8 +53,16 @@ export interface ChartHandle {
   destroy: () => void;
 }
 
-// ChartRenderer is what a chart library's adapter provides. onHover gets the
-// index under the crosshair, or null when there is none.
+// Hover is the bar under the crosshair, and where on the plot the crosshair
+// is: px from the top left corner, before any turn of the chart.
+export interface Hover {
+  index: number;
+  x: number;
+  y: number;
+}
+
+// ChartRenderer is what a chart library's adapter provides. onHover gets null
+// when the crosshair is on no bar.
 export interface ChartRenderer {
-  mount: (el: HTMLElement, onHover: (index: number | null) => void) => ChartHandle;
+  mount: (el: HTMLElement, onHover: (at: Hover | null) => void) => ChartHandle;
 }

@@ -1,7 +1,7 @@
 import "./chart.css";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { Text } from "../text/en";
-import type { ChartHandle, ChartSpec, Theme } from "./types";
+import type { ChartHandle, ChartSpec, Hover, Theme } from "./types";
 
 // The one line that names the renderer: replacing the chart library is a
 // new adapter and this import.
@@ -16,12 +16,13 @@ function themeOf(el: Element): Theme {
 interface Props {
   spec: ChartSpec; // memoise it: every new one is drawn again
   inside?: boolean; // price labels on the plot: a narrow screen has no room beside it
-  onHover: (index: number | null) => void; // must be stable
+  onHover: (at: Hover | null) => void; // must be stable
   text: Text;
+  children?: ReactNode; // lies over the plot, from the same corner as a Hover
 }
 
 // Chart draws a spec with the chart library, loaded when first needed.
-export function Chart({ spec, inside = false, onHover, text }: Props) {
+export function Chart({ spec, inside = false, onHover, text, children }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const handle = useRef<ChartHandle | null>(null);
   const latest = useRef({ spec, inside });
@@ -75,6 +76,7 @@ export function Chart({ spec, inside = false, onHover, text }: Props) {
       >
         {text.chart.by}
       </a>
+      {children}
     </div>
   );
 }

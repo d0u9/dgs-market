@@ -2,7 +2,6 @@ import "./pages.css";
 import "./phone.css";
 import type { Copy } from "@d0u9/keepsync";
 import { useMemo, useRef, useState } from "react";
-import { Chart } from "../chart/Chart";
 import type { Health } from "../health";
 import { invertLine, lineOf } from "../market/line";
 import type { Bars, Items, Line, Quote } from "../market/model";
@@ -17,7 +16,8 @@ import { barsPicture, intradayPicture, isIntraday, type Picture } from "./drawin
 import { useFullscreen } from "./fullscreen";
 import { HealthLine } from "./HealthLine";
 import { LanguageSwitch } from "./LanguageSwitch";
-import { Facts, Headline, Stale } from "./Summary";
+import { Plot, Readout } from "./Readout";
+import { Facts, Headline } from "./Summary";
 import { type Swaps, useShown } from "./swaps";
 import { useTurnedInput } from "./turned";
 import { useNoPageZoom } from "./zoom";
@@ -55,8 +55,7 @@ export function InstrumentPage(props: Props) {
 }
 
 // useSame keeps the object it had while a new one says the same. A message holds
-// every instrument, and one that did not change must not be drawn again: that
-// would take the values from under a finger.
+// every instrument, and one that did not change need not be drawn again.
 function useSame<T>(value: T): T {
   const kept = useRef(value);
   if (JSON.stringify(kept.current) !== JSON.stringify(value)) kept.current = value;
@@ -148,12 +147,12 @@ function usePicture({ ins, swapped, view, lines, bars, locale }: BodyProps, s: S
 function Body(props: BodyProps) {
   const { ins, view, lines, bars, now, phone, locale } = props;
   const [chosen, setChosen] = useState(initial);
-  const [hover, setHover] = useState<number | null>(null);
   const hasBars = bars.problem?.kind !== "missing";
   const settings = { ...chosen, range: shownRange(chosen.range, view, hasBars) };
   const { picture, days, candles } = usePicture(props, settings);
   const intraday = isIntraday(settings.range);
   const source = intraday ? lines : bars;
+  const unfinished = !intraday && inProgress(ins, days, settings.weekly, now);
   const loading = source.value === undefined && source.problem === null;
   return (
     <>
@@ -171,12 +170,11 @@ function Body(props: BodyProps) {
         <>
           <Readout
             picture={picture}
-            hover={hover}
-            unfinished={!intraday && inProgress(ins, days, settings.weekly, now)}
+            unfinished={unfinished}
             stale={(intraday ? lineOf(lines.value?.items, ins.id) : bars.value)?.stale ?? false}
             locale={locale}
           />
-          <Chart spec={picture.spec} inside={phone} onHover={setHover} text={locale.text} />
+          <Plot picture={picture} unfinished={unfinished} phone={phone} locale={locale} />
         </>
       ) : (
         <p className="ins-empty">
@@ -197,33 +195,5 @@ function FullButton({ full, onFull, locale }: Pick<BodyProps, "full" | "onFull" 
         <path d={full ? "M3 3l10 10M13 3L3 13" : "M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"} />
       </svg>
     </button>
-  );
-}
-
-interface ReadoutProps {
-  picture: Picture;
-  hover: number | null;
-  unfinished: boolean;
-  stale: boolean; // the chart; the price says so itself
-  locale: Locale;
-}
-
-// Readout is the values under the crosshair, or of the last bar.
-function Readout({ picture, hover, unfinished, stale, locale }: ReadoutProps) {
-  const last = picture.spec.times.length - 1;
-  const i = hover !== null && hover >= 0 && hover <= last ? hover : last;
-  return (
-    <div className="ins-readout">
-      <span>{picture.title(i)}</span>
-      <Stale stale={stale} locale={locale} />
-      {unfinished && i === last && (
-        <span className="ins-unfinished">{locale.text.market.unfinished}</span>
-      )}
-      {picture.readings(i).map((r) => (
-        <span key={r.label}>
-          <span className={r.color ? `c-${r.color}` : "muted"}>{r.label}</span> {r.value}
-        </span>
-      ))}
-    </div>
   );
 }

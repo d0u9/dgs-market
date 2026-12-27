@@ -92,11 +92,18 @@
   stroke: currentColor;
   stroke-width: 1.5;
 }
-/* Two lines of values, so the chart stays in place under a finger. */
+/* Room for two lines, so the chart stays in place when a value gets longer. */
 .phone .ins-readout {
   align-content: flex-start;
   gap: 2px 10px;
   min-height: 34px;
+  font-size: 11px;
+}
+/* Two values a row, so that less of the chart is covered. */
+.phone .ins-hover {
+  grid-template-columns: repeat(2, auto auto);
+  gap: 1px 8px;
+  padding: 4px 8px;
   font-size: 11px;
 }
 .phone .lib-chart {

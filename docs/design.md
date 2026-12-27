@@ -278,6 +278,12 @@ From the bottom up:
 | `pages` | The list and the instrument page, and their controls | All of the above but `language.ts` |
 | `App.tsx`, `main.tsx` | Following data and choosing the page; the entry point | All of the above |
 
+The values of the bar under the crosshair are in a box over the chart; the row
+above the chart always has the last bar's. A mouse has the box beside it. On a
+phone a tap or a short hold opens it, in the upper corner away from the finger, and a
+drag, a pinch or a tap on the crosshair closes it. New data and full screen leave it
+on its bar.
+
 `views/registry.ts` is the only list of views. Every view is offered for every
 instrument.
 

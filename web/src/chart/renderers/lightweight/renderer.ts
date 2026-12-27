@@ -15,6 +15,7 @@ import {
 } from "lightweight-charts";
 import { clockIn, dayIn } from "../../../market/time";
 import type { ChartRenderer, ChartSpec, Pane, Series, Theme } from "../../types";
+import { followCrosshair } from "./crosshair";
 import { oneFinger } from "./finger";
 import { insideLabels } from "./labels";
 import { followFingers } from "./pinch";
@@ -192,30 +193,34 @@ export const renderer: ChartRenderer = {
     });
     const stopSharp = keepSharp(el);
     const stopPinch = followFingers(el, chart);
-    const finger = oneFinger(el, chart, onHover);
+    const crosshair = followCrosshair(chart, onHover);
+    const stopFinger = oneFinger(el, chart, crosshair);
     let drawn: ISeriesApi<SeriesType>[] = [];
     let shown: (Shown & { key: string }) | null = null;
-    chart.subscribeCrosshairMove((p) => onHover(p.logical ?? null));
+    const draw = (spec: ChartSpec, theme: Theme, inside: boolean) => {
+      const scale = chart.timeScale();
+      const now = scale.getVisibleLogicalRange();
+      for (const s of drawn) chart.removeSeries(s);
+      chart.applyOptions(chartOptions(spec, theme, inside));
+      const times = spec.times.map((t) => toTime(spec, t));
+      drawn = spec.panes.flatMap((p, i) => addPane(chart, p, i, times, theme, inside));
+      // Half a bar of room on each side keeps the outer candles whole.
+      const { key, from, to } = spec.window;
+      const next = { key, range: { from: from - 0.5, to: to + 0.5 }, last: times.length - 1 };
+      const before = shown?.key === key ? shown : null;
+      scale.setVisibleLogicalRange(now && before ? follow(now, before, next) : next.range);
+      shown = next;
+    };
     return {
       update(spec, theme, inside) {
-        finger.clear(); // its bar may be another one now
-        const scale = chart.timeScale();
-        const now = scale.getVisibleLogicalRange();
-        for (const s of drawn) chart.removeSeries(s);
-        chart.applyOptions(chartOptions(spec, theme, inside));
-        const times = spec.times.map((t) => toTime(spec, t));
-        drawn = spec.panes.flatMap((p, i) => addPane(chart, p, i, times, theme, inside));
-        // Half a bar of room on each side keeps the outer candles whole.
-        const { key, from, to } = spec.window;
-        const next = { key, range: { from: from - 0.5, to: to + 0.5 }, last: times.length - 1 };
-        const before = shown?.key === key ? shown : null;
-        scale.setVisibleLogicalRange(now && before ? follow(now, before, next) : next.range);
-        shown = next;
+        if (shown?.key !== spec.window.key) crosshair.clear(); // its bar is another one now
+        crosshair.keep(() => draw(spec, theme, inside));
       },
       destroy() {
         stopSharp();
         stopPinch();
-        finger.stop();
+        stopFinger();
+        crosshair.stop();
         chart.remove();
       },
     };

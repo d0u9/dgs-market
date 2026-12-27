@@ -161,6 +161,34 @@
   min-height: 20px;
   font-size: 12px;
 }
+/* The values under the crosshair, over the chart. It never takes the pointer. */
+.ins-hover {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 2px 12px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  background: var(--chart-card);
+  border: 1px solid var(--chart-grid);
+  border-radius: 6px;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 15%);
+}
+.ins-hover > div:not(.ins-hover-title) {
+  display: contents;
+}
+.ins-hover-title {
+  grid-column: 1 / -1;
+}
+.ins-hover-value {
+  text-align: right;
+}
 .ins-unfinished {
   font-weight: 600;
 }
