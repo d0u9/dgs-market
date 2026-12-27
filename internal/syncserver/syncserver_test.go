@@ -83,7 +83,10 @@ func serve(t *testing.T, opts Options) *harness {
 
 func (h *harness) post(t *testing.T, contentType, body string) page {
 	t.Helper()
-	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, h.srv.URL, strings.NewReader(body))
+	// A message that never comes fails the test, and does not hang it.
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	t.Cleanup(cancel)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, h.srv.URL, strings.NewReader(body))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -107,8 +110,14 @@ func (h *harness) state(t *testing.T, body string) page {
 
 func TestStream(t *testing.T) {
 	h := serve(t, testOptions)
-	p := h.state(t, `{"follow":{"x":{},"other":{"version":"1"}}}`)
-	p.expect(`{"beat_ms":3600000,"facts":{"other":{"problem":{"kind":"missing"}}}}`)
+	p := func() page {
+		// x loads only after the first message, which would hold it otherwise.
+		h.mu.Lock()
+		defer h.mu.Unlock()
+		p := h.state(t, `{"follow":{"x":{},"other":{"version":"1"}}}`)
+		p.expect(`{"beat_ms":3600000,"facts":{"other":{"problem":{"kind":"missing"}}}}`)
+		return p
+	}()
 	one := p.next()
 	version := between(t, one, `"version":"`, `"`)
 	if want := `{"facts":{"x":{"version":"` + version + `","value":1}}}`; one != want {
