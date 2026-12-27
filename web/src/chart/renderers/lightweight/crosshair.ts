@@ -12,7 +12,7 @@ export interface Spot {
 // Crosshair moves the crosshair and reports where it is.
 export interface Crosshair {
   at: () => Hover | null;
-  // put picks a bar. It stays the one when the chart changes its size.
+  // put picks a bar. The crosshair stays on it when the chart changes its size.
   put: (spot: Spot) => void;
   clear: () => void;
   // keep draws the chart again and puts the crosshair back on its bar.
@@ -45,7 +45,7 @@ export function followCrosshair(chart: IChartApi, onHover: (at: Hover | null) =>
   let hover: Hover | null = null;
   let picked = false; // by put, not by where a mouse is
   let redrawing = false;
-  let frame = 0; // the one that ends it
+  let frame = 0; // the animation frame that ends the redrawing
   const report = (next: Spot | null, at: Hover | null) => {
     spot = at && next;
     if (at || hover) onHover(at);

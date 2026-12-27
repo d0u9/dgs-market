@@ -17,7 +17,8 @@ export interface ViewInput {
   locale: Locale;
 }
 
-// Reading is one value shown for the bar under the crosshair.
+// Reading is one value shown for a bar: the last one, or the one under the
+// crosshair.
 export interface Reading {
   label: string;
   value: string;
